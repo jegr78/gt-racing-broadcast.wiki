@@ -34,6 +34,17 @@ Runs OBS + the feeds + Companion + Discord + Tailscale on one machine. Live job:
 - Keep the shared Google Sheet and stagetimer resources intact.
 - Hand control to the director once streaming starts.
 
+> **Interviews — join the Discord "Interviews" voice channel yourself (last/only part).**
+> Interviews run at the **end** of the broadcast over Discord voice. The OBS capture taps
+> **your local Discord app**, so the producer who is on air for that part **must join the
+> "Interviews" voice channel personally** — the director can't do this remotely.
+> - **Who:** only the producer of the **last** part. An 8 h event = 1 part = always the
+>   last part → that producer always joins. On 12 h / 24 h events only the final-part
+>   producer joins; earlier producers skip Discord entirely.
+> - **When:** join **before race end**. You stay muted in OBS until the director fires
+>   `→ INTERVIEW`, so joining early is harmless.
+> - **How:** keep **Discord windowed, not fullscreen** (macOS App Audio Capture needs it).
+
 ## Director (remote)
 
 Controls scenes, feeds, volume, mute and graphics from a **browser** via Companion over

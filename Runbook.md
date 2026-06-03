@@ -49,8 +49,17 @@ show. **POV Toggle** to hide, then **POV Stop** when done. See
 
 ## Interviews (post-race)
 
-Guests join the Discord voice channel; director switches to **Interview**, shows the
-lower-third, manages mutes.
+Interviews run at the **end** of the broadcast over Discord voice.
+
+- **Producer (last/only part):** **join the Discord "Interviews" voice channel yourself,
+  before race end.** The OBS capture taps your *local* Discord app, so the director cannot
+  join for you. You stay muted in OBS until the director cuts to Interview, so joining
+  early is harmless. Keep Discord **windowed, not fullscreen** (macOS audio capture).
+  Only the final-part producer does this — on an 8 h event that's always you; on
+  12 h / 24 h events earlier producers skip Discord entirely.
+- **Director:** confirm the producer is joined to the "Interviews" channel **before you
+  cut**, then switch to **Interview**, show the lower-third, and manage mutes as guests
+  join the voice channel.
 
 ## End
 

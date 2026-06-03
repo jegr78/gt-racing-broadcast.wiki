@@ -44,3 +44,7 @@ See the [Runbook](Runbook) for the full sequence. In short: keep the **Stint** s
 the active feed, toggle HUD/graphics via Companion, manage volumes; at each driver change
 cut to **Splitscreen**, press **Feeds Next**, then cut to **Stint** on the new feed; for
 post-race interviews switch to **Interview** and manage Discord mutes.
+
+> Before cutting to **Interview**, confirm the **producer is joined to the Discord
+> "Interviews" voice channel** — the audio capture is local to the producer, so you can't
+> join for them. See [Runbook → Interviews](Runbook#interviews-post-race).
