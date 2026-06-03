@@ -19,7 +19,7 @@ generates both a 1080p and a 720p rendition; the pull side prefers
 
 ## 1. System topology
 
-Streamers push to their own YouTube channels; the producer Mac pulls them in, composes
+Streamers push to their own YouTube channels; the producer station pulls them in, composes
 the show with overlays and Discord audio, and pushes one broadcast to the IRO channel.
 Remote directors drive it from a browser over Tailscale.
 
@@ -31,7 +31,7 @@ flowchart LR
     Sn["… one per stint"]
   end
 
-  subgraph Producer["Producer Mac"]
+  subgraph Producer["Producer station"]
     direction TB
     RELAY["Relay (iro-feeds.py)<br/>yt-dlp resolves live HLS<br/>→ streamlink serves to OBS"]
     OBS["OBS Studio<br/>Media Sources :53001/2/3"]
@@ -82,7 +82,7 @@ flowchart TB
   SCH --> B
   POVT --> P
 
-  subgraph Feeds["Relay feeds on the producer Mac"]
+  subgraph Feeds["Relay feeds on the producer station"]
     A["Feed A — :53001<br/>odd stints 1,3,5…"]
     B["Feed B — :53002<br/>even stints 2,4,6…"]
     P["POV — :53003<br/>optional PiP, capped 720p"]
@@ -109,7 +109,7 @@ password).
 
 ```mermaid
 flowchart LR
-  subgraph Companion["Bitfocus Companion (on the producer Mac)"]
+  subgraph Companion["Bitfocus Companion (on the producer station)"]
     GH["Generic HTTP Requests module"]
     OM["OBS Studio module"]
   end

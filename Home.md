@@ -10,7 +10,8 @@ here by hand**; edit `src/docs/wiki/` in the repo and run `tools/sync-wiki.py`
 
 ## What this is
 
-A self-contained broadcast-production setup run on one producer's Mac. Commentator
+A self-contained broadcast-production setup run on one producer station (Windows or
+macOS). Commentator
 game streams are pulled straight into OBS with a memory buffer, overlays are switched
 locally, and a remote director controls everything from a browser. The producer only
 starts and stops the main broadcast.
@@ -23,7 +24,7 @@ flowchart LR
     Sn["… one per stint"]
   end
 
-  subgraph Producer["Producer Mac"]
+  subgraph Producer["Producer station"]
     direction TB
     RELAY["Relay (iro-feeds.py)<br/>yt-dlp resolves HLS → streamlink serves"]
     OBS["OBS Studio<br/>Media Sources :53001/2/3"]
@@ -68,7 +69,7 @@ flowchart LR
 | Page | What it covers |
 |------|----------------|
 | [Architecture](Architecture) | How it all fits together — the four diagrams |
-| [Installation](Installation) | Install every tool on the producer Mac (Tailscale, OBS, Companion, Streamlink…) |
+| [Installation](Installation) | Install every tool on the producer station (Tailscale, OBS, Companion, Streamlink…) |
 | [Configuration](Configuration) | `.env`, the Google Sheet ID, `setup-assets.py`, secrets |
 | [OBS Setup](OBS-Setup) | Import the scene collection, Media Sources, HUD, Discord audio |
 | [Relay Mode](Relay-Mode) | The recommended endurance flow: 2-feed ping-pong + POV PiP + cookies |

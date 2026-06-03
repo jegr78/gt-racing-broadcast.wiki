@@ -1,6 +1,6 @@
 # Installation
 
-Everything below is installed **once** on the producer Mac (or PC). After this, go to
+Everything below is installed **once** on the producer station (Windows or macOS). After this, go to
 [Configuration](Configuration) and [OBS Setup](OBS-Setup).
 
 > Run `python3 src/scripts/preflight.py` (or `scripts/preflight.py` in the package)
