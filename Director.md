@@ -49,7 +49,7 @@ How the board is imported and built: [Companion](Companion).
 Every ~2 hours the commentator changes. Do this each time:
 
 1. Cut to **Splitscreen** (covers the handover window).
-2. Press **Handover** — the off-air feed moves to the next commentator.
+2. Press **Feeds Next** — the off-air feed moves to the next commentator.
 3. Cut back to **Stint** on the new feed.
 
 ## Interviews (end of broadcast)

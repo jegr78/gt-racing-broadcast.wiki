@@ -45,11 +45,11 @@ flowchart LR
   subgraph ready["Getting ready"]
     F2["Feed B<br/>next commentator"]
   end
-  F1 -->|"driver change: press Handover"| F2
+  F1 -->|"driver change: press Feeds Next"| F2
   F2 -.->|"next change, roles swap"| F1
 ```
 
-The rule at every change: **cut to Splitscreen → press Handover on Companion → cut to the
+The rule at every change: **cut to Splitscreen → press Feeds Next on Companion → cut to the
 new feed.** Nothing to type. (Why two feeds: [Relay — how the feeds work](Relay-Mode).)
 
 ## Interviews (at the end)

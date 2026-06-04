@@ -12,7 +12,7 @@ flowchart LR
   end
   subgraph D["Remote — Director"]
     D1["Choose scenes and graphics"]
-    D2["Press Handover at driver changes"]
+    D2["Press Feeds Next at driver changes"]
     D3["Run the interview segment"]
   end
 ```
@@ -29,7 +29,7 @@ flowchart LR
 
 - Drives the whole show from a browser via Companion — no machine access. See
   [Director guide](Director).
-- Chooses scenes and graphics, presses **Handover** at each driver change, and runs the
+- Chooses scenes and graphics, presses **Feeds Next** at each driver change, and runs the
   interviews.
 - Multiple directors can take turns; the producer can also direct locally.
 

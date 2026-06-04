@@ -10,7 +10,7 @@ most setup problems (tools, ports, cookies) before they bite you live.
 | Feed says *"Sign in to confirm you're not a bot"* | Refresh cookies (`python3 src/relay/get-cookies.py chrome`) and make sure **deno** is installed — the feeds need both. |
 | A feed just won't appear | Is the commentator actually live right now? Update the tools (macOS/Linux `brew upgrade streamlink yt-dlp` · Windows `pip install -U streamlink yt-dlp`) and try again. |
 | Nothing happens when you open a feed's address in a browser | That's normal — each feed serves only OBS, not browsers. Not a fault. |
-| The handover didn't switch feeds | Press **Handover** once **after** cutting to the new feed; the off-air feed only advances on Handover, never mid-stint. |
+| The handover didn't switch feeds | Press **Feeds Next** once **after** cutting to the new feed; the off-air feed only advances on Feeds Next, never mid-stint. |
 
 ## The HUD / overlay is blank or stale
 
