@@ -1,50 +1,48 @@
-# Director (Remote)
+# Director guide
 
-A director controls scenes, feeds, volume, mute and graphics **from a browser** — no OBS,
-no Companion, no software beyond a browser. Multiple directors are supported, and the
-producer can also take this role locally.
+You direct the show **from a browser** — no OBS, no software, just the Companion buttons.
+You never touch the producer's PC. Several directors can take turns, and the producer can
+also direct locally.
 
-## Reaching Companion over Tailscale
+## Getting connected
 
-1. The producer and director are on the same tailnet (see
-   [Installation → Tailscale](Installation#tailscale-private-network-for-remote-directors)).
-2. Director opens **`http://<PRODUCER-TAILSCALE-IP>:8000/tablet`** (producer IP via the
-   Tailscale menu or `tailscale ip -4`).
-3. That's it — the buttons drive the show. Companion makes any relay HTTP request locally
-   on the producer station, so relay control works for remote directors too.
+1. Make sure Tailscale is running and you've accepted the producer's invite (they set this
+   up — see [Set up the broadcast PC](Set-up-the-broadcast-PC)).
+2. Open **`http://<producer-tailscale-ip>:8000/tablet`** in your browser. The producer
+   gives you that address.
+3. The buttons now drive the show. (When a button sends a relay command, Companion runs it
+   on the producer's PC for you — so it works from anywhere.)
 
-> Same-machine case: if the producer also directs on this PC, use OBS directly or the
-> local page `http://localhost:8000/tablet`.
+## What the buttons do
 
-## Backup: the director panel
+| Button group | What it does |
+|---|---|
+| **Scenes** | Switch the program: Stint (race), Splitscreen (handover), Interview, Standby |
+| **Feeds A / B** | Choose which commentator feed is on air (and left/right in splitscreen) |
+| **HUD / graphics** | Show or hide the overlay and the full-screen graphics |
+| **Handover** | At a driver change, advance to the next commentator's feed |
+| **Reload** | Re-pull the current feed (e.g. after a schedule fix) |
+| **Interview combo** | One press: Interview scene + Discord audio up + feeds down |
+| **Audio** | Mute / volume for the feeds and Discord |
 
-Companion is the primary surface. The **director panel** is a fallback that talks to OBS
-directly — use it only if Companion is unavailable. It is less convenient because each
-director must enter the OBS WebSocket password.
+Button internals and how they're built: [Companion](Companion).
 
-Two ways to open it:
+## At a driver change
 
-- **Served by the relay (recommended):** the relay serves it at
-  **`http://<producer-ip>:8088/panel`**. For remote directors, start the relay with
-  `--bind <producer-tailscale-ip>` (otherwise it is local-only). `--no-panel` disables it.
-- **As a file:** open `director-panel.html` directly (`file://` or `http://`, **not**
-  `https://`).
+Every ~2 hours the commentator changes. Do this each time:
 
-Either way it connects **straight to OBS**, so the director must enter the OBS IP
-(`127.0.0.1` locally / the producer Tailscale IP remotely) + port `4455` + the **OBS
-WebSocket password**. That password requirement is exactly why Companion is preferred.
+1. Cut to **Splitscreen** (covers the handover window).
+2. Press **Handover** — the off-air feed moves to the next commentator.
+3. Cut back to **Stint** on the new feed.
 
-> **Security:** prefer binding the relay to the producer's **Tailscale IP**, not
-> `0.0.0.0`. The relay control endpoints are unauthenticated and `/status` reveals stream
-> URLs. See [Relay Mode → Security note](Relay-Mode#security-note).
+## Interviews (end of broadcast)
 
-## What the director does during a show
+Interviews are over Discord voice. **Before** you cut to the Interview scene, confirm the
+**producer has joined the Discord "Interviews" voice channel** — the audio comes from the
+producer's local machine, so you can't join for them. Then switch to **Interview**, show
+the lower-third, and manage mutes as guests speak.
 
-See the [Runbook](Runbook) for the full sequence. In short: keep the **Stint** scene on
-the active feed, toggle HUD/graphics via Companion, manage volumes; at each driver change
-cut to **Splitscreen**, press **Feeds Next**, then cut to **Stint** on the new feed; for
-post-race interviews switch to **Interview** and manage Discord mutes.
+---
 
-> Before cutting to **Interview**, confirm the **producer is joined to the Discord
-> "Interviews" voice channel** — the audio capture is local to the producer, so you can't
-> join for them. See [Runbook → Interviews](Runbook#interviews-post-race).
+New to the team? → [Who does what](Who-does-what). Something off? →
+[If something goes wrong](If-something-goes-wrong).

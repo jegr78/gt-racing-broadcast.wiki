@@ -1,9 +1,11 @@
 # Companion
 
+> Technical reference. What the buttons do for a director: [Director guide](Director).
+
 Bitfocus Companion is the director's button board: a grid of buttons served as a web
 page that directors open in a browser. It is the **primary** control surface and is
 strictly more capable than the [backup director panel](Director). Install it first per
-[Installation](Installation).
+[Set up the broadcast PC](Set-up-the-broadcast-PC).
 
 ## Import the button board
 
@@ -20,7 +22,7 @@ strictly more capable than the [backup director panel](Director). Install it fir
 
 The **OBS connection** (`127.0.0.1:4455`) comes with the config — **but without the
 password** (removed for security). → **Connections** → open the OBS entry → **enter your
-OBS WebSocket password** (the one you set in [Installation](Installation)) → the
+OBS WebSocket password** (the one you set in [Set up the broadcast PC](Set-up-the-broadcast-PC)) → the
 connection turns green.
 
 ## The buttons (two pages)
