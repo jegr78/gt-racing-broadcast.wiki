@@ -49,8 +49,11 @@ flowchart LR
   F2 -.->|"next change, roles swap"| F1
 ```
 
-The rule at every change: **cut to Splitscreen → press Feeds Next on Companion → cut to the
-new feed.** Nothing to type. (Why two feeds: [Relay — how the feeds work](Relay-Mode).)
+At each change the director: cuts to **Splitscreen**, sets **Race Control** to *Driver
+Swaps* in the sheet, presses **Feeds Next**, updates the **Stint** and **Streamer** cells,
+cuts back with **STINT A** / **STINT B** (the incoming feed), then clears **Race Control**.
+Full step-by-step: [Director guide](Director#at-a-driver-change). (Why two feeds:
+[Relay — how the feeds work](Relay-Mode).)
 
 ## Interviews (at the end)
 

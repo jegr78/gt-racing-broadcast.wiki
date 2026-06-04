@@ -46,11 +46,19 @@ How the board is imported and built: [Companion](Companion).
 
 ## At a driver change
 
-Every ~2 hours the commentator changes. Do this each time:
+Every ~2 hours the commentator changes. You do this from your browser — both the Companion
+buttons **and** the shared Google Sheet. Each time:
 
 1. Cut to **Splitscreen** (covers the handover window).
-2. Press **Feeds Next** — the off-air feed moves to the next commentator.
-3. Cut back to **Stint** on the new feed.
+2. In the sheet, set **Race Control** to **Driver Swaps** — viewers see it on the overlay.
+3. Press **Feeds Next** — the off-air feed advances to the next commentator.
+4. **Just before cutting back, update the sheet** for the new commentator: set the **Stint**
+   and **Streamer** entries.
+5. **Make sure the incoming feed is active.** Cut back with the matching combo — **STINT A**
+   or **STINT B** — which selects the right feed (A or B alternate each stint) and shows the
+   **Stint** scene in one press. (Cutting manually? Toggle the incoming **Feed A** / **Feed B**
+   on first.)
+6. Back in **Stint**, **clear the Race Control entry** in the sheet (leave it empty).
 
 ## Interviews (end of broadcast)
 
