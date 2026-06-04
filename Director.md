@@ -13,19 +13,36 @@ also direct locally.
 3. The buttons now drive the show. (When a button sends a relay command, Companion runs it
    on the producer's PC for you — so it works from anywhere.)
 
-## What the buttons do
+## The button board
 
-| Button group | What it does |
-|---|---|
-| **Scenes** | Switch the program: Stint (race), Splitscreen (handover), Interview, Standby |
-| **Feeds A / B** | Choose which commentator feed is on air (and left/right in splitscreen) |
-| **HUD / graphics** | Show or hide the overlay and the full-screen graphics |
-| **Handover** | At a driver change, advance to the next commentator's feed |
-| **Reload** | Re-pull the current feed (e.g. after a schedule fix) |
-| **Interview combo** | One press: Interview scene + Discord audio up + feeds down |
-| **Audio** | Mute / volume for the feeds and Discord |
+Two pages — **show control** and **audio**. The left column on each page (`UP` / `DOWN`)
+flips between them. Everything below is a single tap.
 
-Button internals and how they're built: [Companion](Companion).
+### Page 1 — show control
+
+| Row | Buttons |
+|-----|---------|
+| **Combos** | `SPLIT`, `STINT A`, `STINT B`, `INTERVIEW`, `STANDBY` — one press sets a whole look (the scene **and** the right feeds and audio) |
+| **Scenes + feeds** | `Stint Scene`, `Split Scene`, `Interview Scene`, `Standby Scene`, `Feeds Reload`, `Feeds Next` (the handover), `Feeds Status` |
+| **Feeds & POV** | `Feed A Toggle`, `Feed B Toggle`, `POV Toggle`, `Split Left`, `Split Right`, `POV Reload`, `POV Stop` |
+| **Graphics** | `Standings`, `Schedule`, `Race Results`, `Quali Results`, `HUD Stint Toggle`, `HUD Split Toggle` |
+
+![Companion page 1 — show control: combos, scene switches, feeds & POV, graphics](images/companion-page1-show-control.png)
+
+### Page 2 — audio
+
+| Row | Buttons |
+|-----|---------|
+| **Mute** | `MUTE A`, `MUTE B`, `MUTE POV`, `MUTE DISC` |
+| **Volume A / B** | `A DOWN` / `A UP`, `B DOWN` / `B UP` |
+| **Volume POV / Discord** | `POV DOWN` / `POV UP`, `DISC DOWN` / `DISC UP` |
+
+![Companion page 2 — audio: mute and per-source volume for the feeds, POV and Discord](images/companion-page2-audio.png)
+
+> Tip: for the everyday moves, use the **combo** buttons on page 1 (`STINT A`, `SPLIT`,
+> `INTERVIEW`, …) — they set the scene and the audio in one tap.
+
+How the board is imported and built: [Companion](Companion).
 
 ## At a driver change
 
