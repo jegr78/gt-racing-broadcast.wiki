@@ -44,6 +44,38 @@ flips between them. Everything below is a single tap.
 
 How the board is imported and built: [Companion](Companion).
 
+## Through the broadcast (scene + sheet cues)
+
+As director you drive two things: the **scenes** (Companion) and three **HUD fields in the
+shared sheet** — **Stint**, **Session**, and **Race Control**. Each is a dropdown: pick the
+listed value, or clear the cell to show nothing. The whole run, in order:
+
+**Before the start**
+- Sheet: **Stint → Intro**, **Session → Warmup**.
+
+**Formation lap** — the race always begins with a manual formation lap.
+- Sheet: **Race Control → Formation Lap**.
+- As the formation lap starts: **Stint → Stint 1**, **Session → Race**.
+- Just before the green flag: **clear Race Control**.
+
+**The race**
+- Keep the **Stint** scene on the active feed.
+- At each commentator change, run the [driver-change steps](#at-a-driver-change) below.
+- Incident? Set **Race Control → Red Flag** or **Technical Difficulties** while it lasts,
+  then clear it.
+
+**Final lap** — once you're in the last stint and the leader starts the final lap:
+- Sheet: **Race Control → Final Lap**. **Clear it** as soon as the race finishes.
+
+**After the race — interviews**
+- Sheet: **Stint → Moderator**, **Session → Interviews** — set these **before** you cut.
+- Confirm the producer has joined Discord (see [Interviews](#interviews) below), then cut to
+  the **Interview** scene.
+
+**Wrap up**
+- When the interviews end, cut back to **Stint** and set **Stint → Outro**,
+  **Session → Wrapup**.
+
 ## At a driver change
 
 Every ~2 hours the commentator changes. You do this from your browser — both the Companion
@@ -60,7 +92,7 @@ buttons **and** the shared Google Sheet. Each time:
    on first.)
 6. Back in **Stint**, **clear the Race Control entry** in the sheet (leave it empty).
 
-## Interviews (end of broadcast)
+## Interviews
 
 Interviews are over Discord voice. **Before** you cut to the Interview scene, confirm the
 **producer has joined the Discord "Interviews" voice channel** — the audio comes from the
