@@ -33,7 +33,7 @@ Against YouTube's *"Sign in to confirm you're not a bot"*. Easiest — auto-expo
 your **logged-in** browser:
 
 ```bash
-python3 src/relay/get-cookies.py chrome --runtime-dir runtime
+iro cookies chrome
 # browsers: chrome | firefox | safari | edge | brave
 ```
 
@@ -50,12 +50,14 @@ python3 src/relay/get-cookies.py chrome --runtime-dir runtime
 ## 3. Start the relay
 
 ```bash
-python3 tools/run-relay.py            # wraps src/relay/iro-feeds.py --runtime-dir runtime
-# in the package:  python3 relay/iro-feeds.py
+iro relay start        # background
+iro relay run          # foreground/debug mode
 ```
 
-Stop with **Ctrl+C**. For remote directors, bind the control server to the producer's
-**Tailscale IP** (not `0.0.0.0`) — see [Director](Director) and the security note below.
+Stop with `iro relay stop` (or Ctrl+C in foreground mode). For remote
+directors, bind the control server to the producer's **Tailscale IP** (not `0.0.0.0`) —
+see [Director](Director) and the security note below.
+(Developers running from the repo: python3 src/iro.py works the same everywhere.)
 
 ## 4. Control it (Companion → relay)
 
@@ -125,8 +127,8 @@ stream URLs. `--no-panel` disables the served director panel.
 
 ```bash
 # 1. Fill the sheet tab 'Schedule' with watch URLs (unlisted), in stint order.
-python3 src/relay/get-cookies.py chrome --runtime-dir runtime   # 2. cookies
-python3 tools/run-relay.py                                       # 3. start
+iro cookies chrome   # 2. refresh YouTube cookies
+iro relay start      # 3. start the relay (background)
 # 4. Companion buttons:  Feeds Next -> /next   ·   Feeds Reload -> /reload
 ```
 
