@@ -31,7 +31,11 @@ fix command for anything missing.
 > reliable.
 
 After the broadcast, `iro event stop` stops the relay and Companion; OBS,
-Discord and Tailscale stay running.
+Discord and Tailscale stay running. If OBS is still open, the stop also asks
+it (via the OBS WebSocket, port 4455) to drop its connections to the dead
+feeds — otherwise OBS would pin the feed ports until it restarts and the next
+preflight would warn "port in use". The feed sources reconnect automatically
+the next time their scene goes active.
 
 ## Before you go live
 
@@ -51,9 +55,10 @@ Discord and Tailscale stay running.
    race (see [Director guide](Director)).
 7. **Pre-flight check:** `iro preflight` — fix anything it flags.
 8. **Start the feeds and apps:** `iro event start` brings up Tailscale, Discord,
-   the relay, OBS and Companion in one go. Alternatively, start them individually:
-   `iro relay start` then `iro companion start`. Confirm each live feed shows up in
-   OBS.
+   the relay, OBS and Companion in one go. If Tailscale's backend is stopped,
+   `event start` connects it automatically — no click in the Tailscale GUI needed.
+   Alternatively, start them individually: `iro relay start` then `iro companion
+   start`. Confirm each live feed shows up in OBS.
 9. Make sure **Companion** is connected (green) and a director can reach
    `http://<producer-tailscale-ip>:8000/tablet`.
 10. **Enter the IRO stream key** in OBS (**Settings → Stream**).
