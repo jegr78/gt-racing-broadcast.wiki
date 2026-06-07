@@ -39,6 +39,8 @@ the next time their scene goes active.
 
 ## Before you go live
 
+Plan **about 30 minutes** for these steps before the broadcast slot.
+
 1. **Update the tool:** `iro update` — picks up the latest release (skip if the team froze the version for the event).
 2. **Reboot** the PC (frees memory) and close heavy apps.
 3. **Update the tools:** `iro install-tools --update`. Outdated tools are the #1
@@ -60,7 +62,8 @@ the next time their scene goes active.
    Alternatively, start them individually: `iro relay start` then `iro companion
    start`. Confirm each live feed shows up in OBS.
 9. Make sure **Companion** is connected (green) and a director can reach
-   `http://<producer-tailscale-ip>:8000/tablet`.
+   `http://<producer-tailscale-ip>:8000/tablet` (first-time directors:
+   [Director setup](Director-Setup)).
 10. **Enter the IRO stream key** in OBS (**Settings → Stream**).
 
 ## Go live
@@ -70,12 +73,17 @@ Start OBS on the **Standby** scene, then click **Start Streaming**. From here th
 the **Intro**: pressing **INTRO** (Companion) plays the looping intro clip with its own
 audio. When the field is ready they cut into the race look (**STINT A** / **Splitscreen**).
 
+**You should now see:** OBS sitting on **Standby** with the stream running —
+the **Start Streaming** button now reads **Stop Streaming**.
+<!-- screenshot: OBS on Standby with the stream running (button reads Stop Streaming) -->
+
 ## The director panel (remote control)
 
 Directors without a Stream Deck — or anyone on a tablet — can drive the same
 show from the **director panel** the relay serves at
-`http://<producer-tailscale-ip>:8088/panel` (`iro event start` prints the
-URL — just forward it).
+`http://<producer-tailscale-ip>:8088/panel` (`iro event start` prints both
+director URLs ready to forward; first-time directors:
+[Director setup](Director-Setup)).
 
 ![Director panel](images/director-panel.png)
 
@@ -84,8 +92,8 @@ so the Stream Deck and the panel share one muscle memory:
 
 | Bus | What it does |
 |---|---|
-| **PGM** | one-press program switches (scene + feed visibility + mutes), identical to the Companion macros — STINT A/B, SPLIT, INTERVIEW, STANDBY, INTRO, OUTRO, RED FLAG. SPLIT also sets Race Control to *Driver Swaps*, STINT A/B clear it, and RED FLAG toggles the Standby Cover together with the *Red Flag* message ([Director guide](Director#the-button-board)); these Race Control writes need the sheet-write webhook |
-| **FEEDS** | relay control: NEXT (driver change), feed reloads, POV reload/stop, SET STINT… |
+| **PGM** | one-press program switches (scene + feed visibility + mutes), identical to the Companion macros — STINT A/B, SPLIT, INTERVIEW, STANDBY, INTRO, OUTRO, RED FLAG. SPLIT also sets Race Control to *Driver Swaps*, STINT A/B clear it, and RED FLAG toggles the Standby Cover together with the *Red Flag* message ([Director guide](Director#the-companion-button-board)); these Race Control writes need the sheet-write webhook |
+| **FEEDS** | relay control: NEXT (driver change), feed reloads, POV reload/stop, FEEDS → STINT… |
 | **HUD** | the Sheet's Setup-tab dropdowns (Stint HUD label, Streamer, Session, Race Control) — changes show on the HUD immediately and are written to the Sheet ([Director guide](Director)) |
 | **SCN·VIS** | raw scene switches and feed visibility toggles |
 | **GFX** | graphics toggles (HUD, Standings, Schedule, results, weather, covers) |
@@ -149,9 +157,11 @@ Which feed carries which stint may therefore differ between the parts — that
 is fine.
 
 1. Incoming producer: `iro event start --stint <N>` — N is the stint **on air
-   right now** (1-based, from the schedule sheet / Discord). Taking over right
-   at a stint change (e.g. a part boundary like "end of stint 3"): pass the
-   stint that is starting.
+   right now** (1-based, from the schedule sheet / Discord). The **outgoing
+   producer's** panel status strip (or their `/status`) shows the stint each
+   feed carries and which is on air — anyone with that panel open can read
+   N off it. Taking over right at a stint change (e.g. a part boundary like
+   "end of stint 3"): pass the stint that is starting.
 2. Verify Feed A shows the expected commentator (`/status` or the OBS
    preview).
 3. Start your OBS stream with this part's stream key — the overlap begins.
