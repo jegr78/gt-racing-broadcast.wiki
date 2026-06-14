@@ -101,21 +101,54 @@ either way — they never need the webhook.) See [Sheet-Webhook](Sheet-Webhook).
 ## Director panel — URLs section
 
 Below the main rows the panel has a collapsible **URLs** section. It shows the
-Schedule tab entries (one per stint: name + stream URL; rows currently
-assigned to a live feed are marked A or B) and the POV URL field.
+Schedule tab entries (one per stint: **Streamer** + **Stint** label dropdowns +
+stream URL; rows currently assigned to a live feed are marked A or B) and the
+POV URL field. The Streamer and Stint dropdowns draw from the **same**
+Configuration vocabulary as the HUD row dropdowns, so a row's values can never
+drift out of vocab.
 
 Saving a change writes it to the sheet only — **no feed reconnects
 automatically**. A new stream URL takes effect at the next **RELOAD A/B** /
 **NEXT** for that feed (POV: **POV RELOAD**), exactly as if the sheet had been
 edited directly.
 
-Each row also has a **CLEAR** button: it empties the row's name + URL in the
-sheet (after a confirmation). The row itself stays and can be refilled later —
-rows are never deleted, because removing a row would shift the stint numbering
-of everything after it.
+**Handover auto-fills the HUD.** When a stint goes on air via **NEXT** (or a
+**FEEDS → STINT** takeover), the relay sets the HUD's **Streamer** and **Stint
+label** from that Schedule row automatically — no manual HUD-row change per
+stint. The HUD-row dropdowns remain available as a live correction; the next
+handover re-asserts the schedule's values. A row whose Streamer/Stint is blank
+or not in the Configuration vocab simply leaves the HUD field unchanged.
+
+Each row also has a **CLEAR** button: it empties the row's Streamer + Stint +
+URL in the sheet (after a confirmation). The row itself stays and can be
+refilled later — rows are never deleted, because removing a row would shift the
+stint numbering of everything after it.
 
 The URLs section also needs the profile's `SHEET_PUSH_URL` — without it the fields are
 read-only.
+
+## Director panel — Qualifying
+
+Qualifying usually runs on its own day and is a **single stream**. The panel has
+a separate collapsible **Qualifying** section, kept apart from the race Schedule:
+
+- **QUALIFYING MODE / RACE MODE** buttons switch the relay's *active schedule*.
+  In qualifying mode the relay serves the **Qualifying** sheet tab on **Feed A**
+  (Feed B idles — there is only one stream), so OBS needs no scene change. The
+  switch re-points the feeds (it interrupts a running pull, so it is a
+  between-session action, like the FEEDS → STINT takeover) and, on switch, the
+  HUD's Streamer + Stint label follow the qualifying row — same mechanism as a
+  race handover.
+- A single editor row (**Streamer** + **Stint** dropdowns from the Configuration
+  vocab + stream **URL**) writes the **Qualifying** tab. CLEAR empties the row.
+
+The relay can also be brought up directly in qualifying mode with
+`racecast event start --qualifying` (or `racecast relay start --qualifying`).
+The Qualifying section needs the profile's `SHEET_PUSH_URL` for editing; serving
+and mode-switching work read-only. If the sheet has no **Qualifying** tab the
+section reports it and the controls are disabled. See
+[Sheet-Webhook](Sheet-Webhook) for the one-time Apps Script redeploy that enables
+qualifying write-back.
 
 ## Crew chat
 
