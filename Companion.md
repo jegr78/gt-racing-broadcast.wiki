@@ -3,15 +3,18 @@
 > Technical reference. What the buttons do for a director: [Director guide](Director).
 
 Bitfocus Companion is the director's button board: a grid of buttons served as a web
-page that directors open in a browser. It is the **primary** control surface; the
-[director panel](Run-an-event#the-director-panel-remote-control) offers the same
-actions for directors without a Stream Deck. Install it first per
-[Set up the broadcast PC](Set-up-the-broadcast-PC).
+page that directors open in a browser. The
+[director panel](Run-an-event#the-director-panel-remote-control) is the primary
+control surface; Companion mirrors the same show controls as a hardware-style button
+board (the layout a Stream Deck uses) for directors who prefer physical buttons.
+Install it first per [Set up the broadcast PC](Set-up-the-broadcast-PC).
 
 ## Import the button board
 
-1. Start Companion: `racecast companion start` (Windows/macOS — the first run just
-   launches Companion; Linux: start it manually). In the launcher press **Launch GUI**.
+1. Start Companion: `racecast companion start` (Windows/macOS: the first run just
+   launches Companion; native Linux with the companion-pi systemd service: works after a
+   one-time `racecast companion enable-control` — `install-apps` runs this automatically;
+   other Linux setups: start it manually). In the launcher press **Launch GUI**.
 2. In the admin: **Import/Export → Import** → the file `racecast export companion` writes
    (the active profile's `runtime/<profile>/racecast-buttons.companionconfig`). The import dialog offers two paths:
    - **First import on a fresh machine:** confirm **"Replace current
@@ -22,8 +25,8 @@ actions for directors without a Stream Deck. Install it first per
      Companion's settings, **including the stored OBS WebSocket password**;
      nothing needs re-typing.
 3. Bind the board to the tailnet: `racecast companion restart` — sets Companion's bind
-   address to this machine's Tailscale IP. (Linux: set the launcher's **GUI
-   Interface** to the Tailscale IP manually.)
+   address to this machine's Tailscale IP. (Other Linux setups without the companion-pi
+   systemd service: set the launcher's **GUI Interface** to the Tailscale IP manually.)
 
 > ⚠️ **"Replace current configuration"** replaces the **entire** Companion
 > configuration on this station. Fine for a fresh/dedicated producer station;
@@ -45,7 +48,8 @@ button does, and the screenshots live in the [Director guide](Director#the-compa
 that's the operator's reference for actually using the board.
 
 This page covers only how the board is wired up. The relay buttons (`Feeds Next`,
-`Feeds Reload`, `Feeds Status`, `Feed A Reload`, `Feed B Reload`, `POV Reload`, `POV Stop`)
+`Feeds Reload`, `Feeds Status`, `Feed A Reload`, `Feed B Reload`, `POV Reload`, `POV Stop`,
+`POV Toggle` → `/pov/toggle`)
 use the **Generic HTTP Requests**
 connection — see [Relay Mode §4](Relay-Mode#4-control-it-companion--relay). Everything else
 uses the OBS connection. Four combos sit on both: `RED FLAG` (Standby-Cover visibility

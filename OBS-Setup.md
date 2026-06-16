@@ -76,6 +76,16 @@ and the shared Google Sheet. They are left in the scene and toggled by the direc
 Companion — no screen-share, no extra latency. All relay-served sources (`/hud`,
 `/timer`) use fixed loopback URLs — no per-machine editing needed.
 
+> **ARM64 Linux: no Browser Source out of the box.** Ubuntu's `obs-studio` package is
+> built **without** the Browser Source (no CEF), and there is no prebuilt OBS-with-browser
+> for `aarch64` anywhere (the OBS PPA is amd64-only, Flathub has no aarch64 build, no arm64
+> snap). If OBS shows **no "Browser" source type**, run **`racecast obs-browser`** once — it
+> builds and installs the plugin from source against your distro's OBS (downloads ~340 MB of
+> CEF and compiles for several minutes). On a host without a GPU (a VM / headless / no DRM
+> render node) also disable **OBS → Settings → Advanced → Browser Source Hardware
+> Acceleration**, or CEF's GPU subprocess crashes. x86-64 Linux gets the Browser Source from
+> the OBS PPA via `racecast install-apps`, so this step is ARM64-only.
+
 > The HUD and graphics pull from **shared** production resources (the sheet) — changes
 > affect everyone. The sheet must stay shared.
 
@@ -87,7 +97,7 @@ The lower-third HUD (streamer, session, round, flag, top-3 teams, race control) 
 
 - **The relay must be running** for the HUD to render (it serves `/hud`). See
   [Relay Mode](Relay-Mode).
-- **Content is still edited centrally in the sheet** — no manual reloads: the page polls
+- **Content comes from the shared sheet** — no manual reloads: the page polls
   the relay every ~2.5 s, and the relay refreshes the sheet every `--hud-poll` seconds
   (default 5). Live values come from the **Overlay** tab; the **Configuration** tab maps
   each team to its manufacturer via a **`Brand Name`** text column (header may also be
@@ -118,9 +128,26 @@ for the importing OS — no manual source-switching needed.
 - **Windows:** `Application Audio Capture`, bound to `Discord.exe`. Any Discord window
   title works — window titles don't matter. Don't *also* capture Discord via desktop
   audio, or you'll double it.
-- **Linux:** requires the
-  [PipeWire Audio Capture plugin](https://obsproject.com/forum/resources/pipewire-audio-capture.1458/)
-  (untested). Install the plugin before importing the collection.
+- **Linux (any architecture):** the capture uses the
+  [PipeWire Audio Capture plugin](https://obsproject.com/forum/resources/pipewire-audio-capture.1458/),
+  which is **not** part of OBS core — it must be present before importing the collection.
+  Install it the way your distribution / OBS build expects (packaging varies per distro);
+  the upstream method is to extract the latest `linux-pipewire-audio-*.tar.gz` from the
+  plugin's releases into `~/.config/obs-studio/plugins/` and restart OBS. Sandboxed OBS
+  builds (Flatpak / Snap) need extra steps for the plugin to reach PipeWire. This applies
+  whether Discord runs natively (amd64) or via the browser (the no-native variant below).
+  `racecast setup` then sets the capture target automatically.
+- **Linux without native Discord (e.g. ARM64):** the official Discord `.deb` is amd64-only,
+  so there is no native client to capture. `racecast setup` detects this and points the
+  **Discord Audio Capture** source at the browser instead — it stays a PipeWire Application
+  Capture source (so the panel/Companion mute &amp; volume controls are unchanged), only its
+  target becomes the browser. Open **Discord-web** (<https://discord.com/app>) in that
+  browser, join the **Interviews** voice channel before race end, and keep the tab playing.
+  Override the auto-detection with `RACECAST_DISCORD_WEB` (`1`/`0`) and the captured
+  browser with `RACECAST_DISCORD_WEB_BROWSER` (e.g. `Chromium`) in `.env`. The PipeWire
+  capture grabs *all* audio from that browser, so use a browser/profile dedicated to the
+  interview if other tabs make sound. As always, confirm the level meter moves in OBS's
+  Audio Mixer before going live.
 - **Switched production machine or OS?** Re-run `racecast setup` and re-import the collection.
 
 ## 6. Stream key

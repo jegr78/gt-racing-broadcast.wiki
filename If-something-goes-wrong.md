@@ -21,6 +21,8 @@ most setup problems (tools, ports, cookies) before they bite you live.
 | Problem | Fix |
 |---------|-----|
 | HUD is blank in OBS | The relay draws the HUD — make sure it's running (`racecast relay start`). |
+| **ARM64 Linux:** OBS has **no "Browser" source type** (can't add the HUD at all) | The distro OBS ships without it and no prebuilt one exists for `aarch64`. Run **`racecast obs-browser`** once to build & install it. [Details](OBS-Setup). |
+| **ARM64 Linux / VM:** Browser Source stays black or OBS crashes on it | No-GPU host — CEF's GPU subprocess can't open a DRM render node. Turn off **OBS → Settings → Advanced → Browser Source Hardware Acceleration**. |
 | HUD text isn't updating | It updates within a few seconds. Check you're editing the **Overlay** tab of the sheet and that the sheet is still shared. |
 | A flag or team logo is missing | The image file's name must match the text in the sheet (lowercase, spaces become `-`). Run `python3 tools/fetch-flags.py` to fetch any missing flags. Full detail: [OBS & scenes](OBS-Setup). |
 
@@ -30,6 +32,8 @@ most setup problems (tools, ports, cookies) before they bite you live.
 |---------|-----|
 | First triage | Director-side checks (Tailscale app, right URL, panel password) are on [Director setup → If you cannot connect](Director-Setup#if-you-cannot-connect) — have the director run through those while you check below. |
 | Director can't reach the buttons | Run `racecast tailscale status` — the process icon alone says nothing about being connected; the backend must be `Running`. If it shows `Stopped`, run `racecast tailscale up` first. Then check: Tailscale connected on both machines? Companion running with **GUI Interface = All Interfaces**? Using the **Tailscale** address (`100.x.y.z`), not a local one? |
+| **Linux:** Connect says `Access denied: prefs write access denied` | `tailscale up`/`down` need root. Run **once**: `sudo tailscale set --operator=$USER` — afterwards the Control Center Connect/Disconnect buttons work without `sudo`. |
+| **Linux:** status says `NeedsLogin` / Connect says *logged out* | There's no Tailscale app to "open" on Linux — sign in from a terminal: `sudo tailscale up`, then open the printed `https://login.tailscale.com/…` URL in a browser (one-time). See [Set up the broadcast PC → step 8](Set-up-the-broadcast-PC#8--connect-remote-directors-tailscale). |
 | Buttons load but OBS shows disconnected | OBS open with the WebSocket server on (port `4455`) and the **same password** entered in Companion? |
 
 ## No Discord audio (interviews)
@@ -37,8 +41,10 @@ most setup problems (tools, ports, cookies) before they bite you live.
 | Problem | Fix |
 |---------|-----|
 | No interview audio | Discord must run **windowed** (not fullscreen), and the producer must have **joined the voice channel locally**. |
-| Discord source dead after switching machine/OS | `racecast setup` localizes the capture source per OS (macOS *App Audio Capture* · Windows *Application Audio Capture* on `Discord.exe` · Linux [PipeWire Audio Capture plugin](https://obsproject.com/forum/resources/pipewire-audio-capture.1458/), untested) — re-run `racecast setup` and re-import. |
+| Discord source dead after switching machine/OS | `racecast setup` localizes the capture source per OS (macOS *App Audio Capture* · Windows *Application Audio Capture* on `Discord.exe` · Linux [PipeWire Audio Capture plugin](https://obsproject.com/forum/resources/pipewire-audio-capture.1458/)) — re-run `racecast setup` and re-import. |
+| **Linux:** no *Discord Audio Capture* / OBS has no PipeWire Application Capture source type | That plugin is **not** part of OBS core — install it for your distro/OBS first (packaging varies). The upstream way: extract the latest `linux-pipewire-audio-*.tar.gz` from the [plugin's releases](https://obsproject.com/forum/resources/pipewire-audio-capture.1458/) into `~/.config/obs-studio/plugins/`, then restart OBS. Sandboxed OBS (Flatpak/Snap) needs extra steps. |
 | Interview audio doubled / echo | Capture Discord only through that audio-capture source — not *also* via desktop audio. |
+| **ARM64 / no native Discord:** audio is silent or the capture source shows no target | Interview audio is captured from **Discord-web in a browser** on this platform. Make sure the browser is the one named by `RACECAST_DISCORD_WEB_BROWSER` (default Firefox), that Discord-web is open and in the voice channel, and that the **Discord Audio Capture** source's *TargetName* matches the browser's PipeWire node (check it in OBS → the source's properties). If still silent, try the other match (`RACECAST_DISCORD_WEB_BROWSER=Chromium`) or confirm the `obs-pipewire-audio-capture` plugin is installed. |
 
 ## Everything is laggy
 
