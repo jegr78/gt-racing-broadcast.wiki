@@ -15,11 +15,11 @@ health warnings; the **Companion buttons** are a hardware-style alternative (the
 same layout a Stream Deck uses) for those who prefer large physical buttons. The
 practical differences:
 
-| | Director panel (`…:8088/panel`) | Companion buttons (`…:8000/tablet`) |
+| | Director panel (`…:8088/panel`) | Web Buttons (`…:8000/tablet`) |
 |---|---|---|
 | What it is | one page with everything — program switches, feeds, HUD, graphics, timer, audio — plus live status and health warnings | the big-button board (same layout as a Stream Deck) |
-| Needs | the **OBS WebSocket password** from the producer for scene/audio control: enter the producer's IP, port `4455` and the password once at the top of the panel — the browser remembers them. **FEEDS, TIMER, HUD and URLs work without it** | nothing — the OBS connection lives on the producer's machine |
-| Strengths | one-tab overview; shows problems early (banners, feed health) | muscle memory; very large touch targets |
+| Needs | nothing beyond the tailnet (or Funnel `/console/panel` link) — no OBS IP, port, or password; the relay talks to the producer's local OBS on your behalf | nothing — the OBS connection lives on the producer's machine |
+| Strengths | one-tab overview; shows problems early (banners, feed health); works fully over Funnel | muscle memory; very large touch targets |
 
 ## The director panel
 
@@ -27,7 +27,7 @@ Open `http://<producer-tailscale-ip>:8088/panel`. The page is organized as
 horizontal busses; the Stream Deck pages and the panel share one muscle
 memory:
 
-![The director panel — the whole show on one page: the PGM, FEEDS, HUD, SCN·VIS, GFX, TIMER and AUDIO busses, a status strip, and the collapsible URLs / Qualifying / Chat sections](images/director-panel.png)
+![The director panel — the whole show on one page: the PGM, FEEDS, HUD, SCN·VIS, GFX, TIMER, AUDIO and CUES busses, a status strip, and the collapsible URLs / Qualifying / Chat sections](images/director-panel.png)
 
 | Bus | What's on it |
 |---|---|
@@ -40,11 +40,11 @@ memory:
 | **AUDIO** | per-source dB sliders, 0 dB reset and mutes |
 | **URLs** | collapsible editor for the schedule and POV URLs |
 
-**FEEDS, TIMER, HUD and URLs work relay-only** — no OBS connection needed
-(HUD and URLs additionally need the sheet-write webhook, see
-[Sheet-Webhook](Sheet-Webhook); without it they are display-only). Everything
-else needs the OBS WebSocket connection from the panel header (see the table
-above).
+All controls — scenes, sources, audio, feeds, timer, HUD, and URLs — work
+relay-only. The relay calls the producer's local OBS on your behalf; no OBS
+IP, port, or password is needed in the browser. HUD and URLs additionally need
+the sheet-write webhook (see [Sheet-Webhook](Sheet-Webhook)); without it they
+are display-only.
 
 ### Status strip and feed health
 
@@ -198,9 +198,39 @@ the producer's machine.
   a producer handover to carry the conversation forward.
 - `racecast chat import <file>` — load a previously exported JSON file into the relay.
 
-## The Companion button board
+## Cues
 
-The same show as big buttons: open
+The panel has a collapsible **Cues** section — a director→talent text-cue channel
+(a text-only stand-in for an earpiece). It lets you send a short on-screen message
+directly to one or more commentators without leaving the panel.
+
+**Sending a cue:**
+
+1. Pick a **target** from the dropdown:
+   - a specific commentator by name (from the Crew/schedule roster),
+   - **All talent** — sent to every commentator's cockpit, or
+   - **On air** — the relay resolves this server-side to whoever is currently on the
+     live feed at the moment you press Send.
+2. Pick a **level**:
+   - **Info** — appears as a brief auto-fading toast in the cockpit; expires after 30 s
+     with no action needed from the commentator.
+   - **Critical** — a large sticky banner that stays up until the commentator clicks
+     **Acknowledge**. Once they do, your panel shows a **✓ seen** stamp with the time.
+3. Pick or type the cue text. **Presets** (quick-cue buttons) come from the
+   `Cue Preset` column in the sheet's **Configuration** tab — managed by the
+   sheet admin, picked up automatically, no panel change needed. Free text is
+   always available and is the only option when the Configuration tab cannot be
+   reached.
+4. Press **Send**.
+
+The commentator sees the cue scoped to them (their own name or "all") — they never
+see cues addressed to other individuals. The cue panel needs no sheet-write webhook;
+it works read-only regardless of `SHEET_PUSH_URL` (presets may be unavailable if
+the Configuration tab is unreachable, but free text is always there).
+
+## The Companion Web Buttons board
+
+The same show as big buttons: open the Web Buttons page at
 `http://<producer-tailscale-ip>:8000/tablet`. Two pages — **show control**
 and **race timer & audio**. The left column on each page (`UP` / `DOWN`)
 flips between them. Everything below is a single tap.
@@ -318,9 +348,10 @@ black tile in the split; it goes live on its own once the link is in.
 
 The relay also handles the audio (it mutes the off-air feed, unmutes the on-air one).
 **STINT A / STINT B**, **MUTE A / MUTE B** and **Feed A/B Toggle** are a
-**break-glass fallback**: if the panel shows **OBS NOT REACHABLE**, NEXT can't
-auto-cut — then use **STINT A / STINT B** (and, if needed, the manual FEED/MUTE
-buttons) to cut by hand; `/status` shows which feed is live.
+**break-glass fallback**: if the panel shows **OBS NOT REACHABLE** (the relay
+cannot reach OBS on the producer machine), NEXT can't auto-cut — then use
+**STINT A / STINT B** (and, if needed, the manual FEED/MUTE buttons) to cut by
+hand; `/status` shows which feed is live.
 
 ## Showing a driver POV (plan ahead)
 

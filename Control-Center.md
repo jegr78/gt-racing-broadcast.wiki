@@ -37,7 +37,7 @@ side and share the `runtime/` folder next to them.
 The Control Center listens on `127.0.0.1` only (this machine). Its API is
 unauthenticated and can start installs and stop services, so it is deliberately
 **not** reachable from the LAN or the tailnet. Don't put it behind a proxy or
-forward its port. (The director's panel and Companion tablet *are* reached over
+forward its port. (The director's panel and Companion Web Buttons *are* reached over
 Tailscale — those are separate, see [Director setup](Director-Setup).)
 
 ## A tour of the views
@@ -55,7 +55,7 @@ and tiles for Preflight / Assets / Cookies readiness. **Start event** brings the
 station up (optional stint number for a mid-event takeover); **Stop event** winds
 the `racecast` services down. The sidebar also shows the **active league profile**
 (click it to jump to the Profile view). From here you also open the Director panel
-and copy the director/tablet links.
+and copy the director / Web Buttons links.
 
 > **CLI alternative:** `racecast status`, `racecast event start [--stint N]`, `racecast event stop`.
 
@@ -79,6 +79,16 @@ Everything that belongs to a **league**, gathered in one view (the model behind 
   **Apply in OBS** reloads the browser sources (same as `obs refresh`). The first override on
   a profile that had no `overlay/` yet needs one `racecast relay restart` to activate; later
   edits apply live.
+- **Crew editor** — reads the league Sheet's `Crew` tab
+  (`Name | Commentator | Director | Producer | Race Control | Discord`) via the relay and
+  lets the producer set the per-person role flags; changes are written back to the Sheet
+  via the `crew` webhook action. **Race Control** flags a person for the read-only
+  [Race Control](Console) monitoring desk. The Crew tab and the redeployed Apps Script
+  `crew` action are a league Sheet-side coordination item (see [Sheet-Webhook](Sheet-Webhook));
+  without them roles degrade gracefully.
+
+![Control Center — Crew editor: per-person Commentator/Director/Producer/Race Control roster for /console access](images/cc-crew-editor.png)
+
 - **Assets** — the active profile's broadcast graphics and intro/outro media. Thumbnails
   show which graphics are present; **Download** fetches them from the Sheet's Assets tab;
   **Check vs sheet** compares what's on disk against what the Sheet lists.

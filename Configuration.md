@@ -63,6 +63,13 @@ OBS_COLLECTION=
   several leagues can keep separate collections in OBS on one machine. `racecast setup`
   writes this name into the import JSON; blank = the template name `GT Endurance Racing`.
   The per-league convention is `GT Endurance Racing — <league>`.
+- **`CONSOLE_SECRET`** *(auto-managed — do not set by hand)* — the per-league HMAC secret
+  that signs the `/console` identity tokens (commentator/director/producer) and acts as the
+  step-up secret for irreversible producer ops. It is **generated automatically** on the
+  first `racecast relay start` / `event start` and travels with `racecast profile export`/
+  import, so every producer of a league shares one secret. Keep it gitignored like the rest
+  of `profile.env`; if it leaks, rotate it (delete the line and restart to regenerate, then
+  re-export to the other producers). See [Remote access](Remote-access#one-link-every-role).
 
 **Which profile is active** (resolution order): a global `--profile <name>` flag wins;
 then the machine `RACECAST_PROFILE` (or `.env`) value; then the `runtime/active-profile`
@@ -150,6 +157,28 @@ You can override the sheet per-run without touching the profile: `--sheet-id <ID
 > **Import the `.import.json`, not the `.template.json`.** And **do not move the folder
 > after importing into OBS** — OBS stores absolute image paths. If you move it, re-run
 > `setup-assets.py` and re-import.
+
+## Google Sheet — Configuration tab columns
+
+The relay reads the sheet's **Configuration** tab for the vocabulary that populates
+the Director Panel dropdowns and the HUD (Streamer names, Session labels, Race
+Control messages, team names, brand text). Most of these columns come pre-populated
+by the league sheet template. The following column is optional and specific to the
+cue channel:
+
+### `Cue Preset` column
+
+Add a column headed **`Cue Preset`** in the Configuration tab to provide quick-cue
+buttons in the Director Panel's **Cues** section. Each non-empty cell in that column
+becomes one preset button — clicking it fills the cue text field instantly. The column
+is **optional**: leave it out (or keep it empty) and directors compose all cues as free
+text. Add, remove, or rename presets by editing the column in the sheet; the panel
+picks up the change on the next poll without any relay restart.
+
+This is the same admin-managed, read-only-in-the-panel model as the **Race Control**
+column. For the full list of Configuration tab columns (Streamer, Session, Race
+Control, Teams, Brand) and how the relay validates values against them, see
+[Sheet-Webhook](Sheet-Webhook#configuration-tab--team-name-and-number-columns).
 
 ## Sheet-driven graphics
 

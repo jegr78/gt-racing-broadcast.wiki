@@ -17,6 +17,20 @@ gets a self-contained cockpit:
 
 ![Cockpit section in the Control Center](images/cc-cockpit.png)
 
+### Director cues
+
+Directors can send short text cues from the panel directly to your cockpit — a
+text-only stand-in for an earpiece. Two levels:
+
+- **Info** — appears as a brief auto-fading toast at the top of the cockpit and
+  disappears after 30 seconds on its own.
+- **Critical** — a large sticky banner that stays on screen until you click
+  **Acknowledge**. Once you do, the director's panel shows a **✓ seen** stamp with
+  the time.
+
+You only receive cues addressed to you by name or to **All talent** — cues sent to
+other individual commentators are never shown in your cockpit.
+
 It is served under its own `/cockpit/*` path namespace and can be reached two ways:
 
 - **Internal (tailnet)** — `http://<producer-tailscale-ip>:8088/cockpit?t=<token>` for
@@ -30,32 +44,34 @@ It is served under its own `/cockpit/*` path namespace and can be reached two wa
 
 The Control Center's **Cockpit** view (above) offers both per commentator — a **Copy
 funnel link** and a **Copy internal link** button — next to **Revoke**; the CLI
-`racecast cockpit links` prints both as well.
+`racecast links` prints both as well. Each link lands on the [Console launcher](Console),
+which then shows this cockpit as one of its role-gated cards.
 
 ## Authentication
 
 Every `/cockpit` request authenticates server-side (Funnel passes no Tailscale
 identity). Each commentator gets a **signed per-person token**
 `<streamer_key>.<version>.<sig>`, derived from a **per-league secret**
-`COCKPIT_SECRET` (in `profiles/<league>/profile.env`, auto-generated on enable, and
-carried by `racecast profile export`/import). The token rides in the link once, then
-moves into an `HttpOnly` cookie. Revoking one person bumps their version — see below.
+`CONSOLE_SECRET` (in `profiles/<league>/profile.env`, auto-generated on first relay
+start, and carried by `racecast profile export`/import). The token rides in the link
+once, then moves into an `HttpOnly` cookie. Revoking one person bumps their version —
+see below.
 
 ## It's on by default (zero-config)
 
 There is **nothing to enable**. The relay serves `/cockpit` automatically: a per-league
-`COCKPIT_SECRET` is **auto-generated** in the active profile's `profile.env` on the first
+`CONSOLE_SECRET` is **auto-generated** in the active profile's `profile.env` on the first
 `racecast relay start` / `event start`. Every request is token-gated, so `/cockpit` is safe
 to serve — and it only leaves the tailnet when you turn the **Funnel** on (below).
 
 ```bash
 racecast relay start         # the secret is provisioned here on first run
-racecast cockpit links       # print every commentator's internal + funnel link
+racecast links               # print one role-adaptive /console link per person (Crew tab ∪ live Schedule)
 ```
 
 `/cockpit/*` returns 404 only when **no** secret is configured (e.g. the shipped `example`
-profile, which is never auto-provisioned). The link roster is the distinct streamer names in
-the active schedule. `racecast cockpit links --post` also drops the links into the crew chat.
+profile, which is never auto-provisioned). The link roster unions the Crew tab with the
+active schedule. `racecast links --post` also drops the links into the crew chat.
 
 > **Turning it off:** the cockpit has no off switch other than not exposing it — to take it
 > off the public internet run `racecast funnel off`. On the tailnet it stays
@@ -82,7 +98,7 @@ At <https://login.tailscale.com/admin>:
    Scope `target` as tightly as you like (a specific tag or device instead of
    `autogroup:member`).
 
-### Automate the tailnet setup — `racecast cockpit setup-funnel`
+### Automate the tailnet setup — `racecast console setup-funnel`
 
 Steps 1–2 can be done from the producer machine instead of clicking through the admin
 console, using a **Tailscale API access token**.
@@ -112,8 +128,8 @@ during a broadcast.
 #### Run it
 
 ```bash
-racecast cockpit setup-funnel            # dry-run: shows what it would change
-racecast cockpit setup-funnel --apply    # enable MagicDNS + add the funnel nodeAttr
+racecast console setup-funnel            # dry-run: shows what it would change
+racecast console setup-funnel --apply    # enable MagicDNS + add the funnel nodeAttr
 ```
 
 `--apply` enables MagicDNS (a safe single preference) and appends the `funnel`
@@ -138,29 +154,76 @@ enable prompt). Pass `--force` to skip the pre-check.
 
 > **Security boundary:** Funnel forwards only the `/console` path. Confirm from
 > outside the tailnet that `https://<magicdns-host>/status` and `/panel` are **not**
-> reachable — only `/console` should be.
+> reachable — only `/console` should be. The OBS-WebSocket connection stays entirely
+> on the producer machine: scene switches, audio, and source visibility go through
+> four relay-mediated endpoints (`/obs/scene`, `/obs/source`, `/obs/audio`,
+> `/obs/state`) that are director-gated and never funnelled. Directors access the
+> full panel — including OBS controls — via `/console/panel` over the public Funnel
+> without any OBS credential.
 
 The Funnel host is the **active producer's** MagicDNS name. On a producer handover
-it changes, so re-run `racecast cockpit links` on the new machine and re-share.
+it changes, so re-run `racecast links` on the new machine and re-share.
 
 ## Revoking / rotating a link
 
 ```bash
-racecast cockpit token revoke "<streamer name>"   # bump that person's version
-racecast cockpit links                            # re-issue their (now-newer) link
+racecast console token revoke "<streamer name>"   # bump that person's version
+racecast links                                          # re-issue their (now-newer) link
 ```
 
 The old link's version is now stale and is rejected immediately (the relay reads the
 revocation file per request — no restart, no secret rotation, nobody else affected).
-Revocations are stored in `runtime/<league>/cockpit-versions.json`.
+Revocations are stored in `runtime/<league>/console-versions.json`.
 
 ## Producer handover
 
 The league secret travels with the profile, so producer B regenerates
 byte-identical default links. `racecast event takeover` also pulls A's
-`cockpit-versions.json` over the tailnet (authenticated with the shared secret) so
+`console-versions.json` over the tailnet (authenticated with the shared secret) so
 any revocations A made are honored on B. Because the Funnel host changes, re-publish
 the links after takeover.
+
+### Takeover over Funnel
+
+When producer B is **not on the tailnet** (no Tailscale account, different network),
+the handover can still happen over A's public Funnel:
+
+```bash
+racecast event takeover producer-a.example.ts.net --funnel
+# optionally: --stint N  (if B should override the on-air stint)
+```
+
+**Prerequisites:**
+
+- **Producer A** runs `racecast funnel on` (mounts only `/console` on the public
+  Funnel — `/status`, `/panel`, and the feed ports are not exposed).
+- **Producer B's active profile** carries the same league `CONSOLE_SECRET`. It
+  arrives automatically via `racecast profile import` (the secret travels inside the
+  profile bundle exported with `racecast profile export`).
+
+**What happens:**
+
+1. B's CLI fetches `/console/takeover/status`, `/console/takeover/chat`, and
+   `/console/takeover/versions` from A's Funnel host — each request carries the
+   shared secret in the `X-Console-Secret` header (producer-level step-up auth).
+2. The **status** response is redacted: only `live`, `league`, `event_title`,
+   `timer`, and `mode` are returned. Feed stream URLs are stripped and never leave
+   A's tailnet.
+3. Chat history and console-versions revocations are applied locally, exactly as
+   the tailnet `racecast event takeover <A-tailscale-ip>` path does.
+4. B's station comes up via the normal `event start` path with the adopted
+   stint/league/title/mode.
+
+**Security boundary:**
+
+- A wrong secret returns HTTP 401/403 and aborts the takeover (B is told to check
+  the profile secret — a silent partial takeover is never allowed).
+- A network failure (unreachable host) falls back to a local `--stint N` bringup
+  with a clear warning.
+- Only `/console` is Funnel-mounted. Confirm from outside the tailnet that
+  `/status` and `/panel` are **not** reachable on A's Funnel host.
+- The tailnet takeover path (`racecast event takeover <100.x-ip>`) is unchanged
+  and does not use the step-up header.
 
 ## Submit a stream link (commentator self-service, director-approved)
 
