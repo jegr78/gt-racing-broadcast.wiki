@@ -65,9 +65,18 @@ first).
   pick the ref (default `main`). Publishes a rolling `preview-<ref>` pre-release.
 
 Preview tags are `preview-*`, never `v*`, so they never trigger `release.yml` or
-disturb the release-please Release PR. `racecast --version` of a preview binary prints
-e.g. `preview-pr42-0123abc` so a tester knows the exact commit. Preview binaries
-are unsigned, same one-time SmartScreen/Gatekeeper warning as releases.
+disturb the release-please Release PR. The version a preview binary reports leads
+with the **probable next release version** — read from the open release-please
+Release PR title, or, if none is open yet, the next minor after the latest `v*`
+tag — so a tester can tell which release base a preview belongs to. `racecast
+--version` prints e.g. `1.1.0-preview.pr42.0123abc` (a valid SemVer prerelease)
+and the pre-release is titled `Preview 1.1.0 — PR #42 (0123abc)`; the trailing
+short SHA still pins the exact commit. (Without any version source it degrades to
+the bare `preview-pr42-0123abc` form.) The GitHub releases list orders by
+`created_at`, which for a release is the date of the *tagged commit* (not the
+build time); because a preview's rolling tag is force-moved to each build's
+commit, a fresh preview sorts to the top as expected. Preview binaries are
+unsigned, same one-time SmartScreen/Gatekeeper warning as releases.
 
 > One-time setup: the `preview` label must exist in the repo —
 > `gh label create preview --color FFA500 --description "Build a downloadable preview binary"`.
