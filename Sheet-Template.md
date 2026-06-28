@@ -58,6 +58,7 @@ tab mirrors it with a formula — but the relay only ever **reads** Overlay.
 | `Round Top` | Event / round title (top line) |
 | `Round Bottom` | Country name (bottom line; normalised to look up the flag) |
 | `Race Control` | Text for the race-control banner |
+| `Flag` | Current race-condition flag (Green / Yellow / Safety Car / FCY / Red / …); blank hides it |
 | `Teams P1` / `Teams P2` / `Teams P3` | The three podium-slot team names |
 
 Sample:
@@ -70,6 +71,7 @@ Session       |     | Race — Hour 3
 Round Top     |     | Demo Series — Round 1
 Round Bottom  |     | Germany
 Race Control  |     | GREEN
+Flag          |     | Green Flag
 Teams P1      |     | Sample Team Alpha #11
 Teams P2      |     | Sample Team Bravo #22
 Teams P3      |     | Sample Team Charlie #33
@@ -91,25 +93,33 @@ A header row (row 1) plus one row per team. Columns are located **by header text
 |---|---|---|
 | `Teams` *(or `Team Name`)* | yes | Team label; a trailing `#NNN` is stripped to a car number |
 | `Number` | optional | Car number (wins over an embedded `#NNN`) |
-| `Brand Key` *(or `Brand Name` / `Brand`)* | optional | Manufacturer key → brand logo on the HUD |
+| `Brand Key` *(or `Brand Name` / `Brand`)* | optional | Manufacturer key → brand logo on the HUD; its text is also the team's **Brand Name** HUD element unless overridden below |
+| `Brand Name Override` | optional | Text shown as the team's **Brand Name** HUD element instead of the `Brand Key`/`Brand Name`/`Brand` value. Does **not** change which brand **logo** is used. Leave blank to show the brand text verbatim |
 | `Stints` | optional | Dropdown options for the panel's **Stint** field |
 | `Streamers` | optional | Dropdown options for the panel's **Streamer** field |
 | `Session` | optional | Dropdown options for the panel's **Session** field |
 | `Race Control` | optional | Dropdown options for the panel's **Race Control** field |
+| `Flag` | optional | Dropdown options for the panel/Companion **race-condition flag** (Green/Yellow/Safety Car/Full Course Yellow/Red/…). Shown color-coded in the HUD; hidden when unset. Distinct from the country flag (which derives from `Round Bottom`/Country) |
 | `Cue Preset` | optional | Quick-cue presets for the director text-cue channel |
 
 Sample:
 
 ```
-Teams                  | Number | Brand Key | Stints  | Streamers          | Session       | Race Control | Cue Preset
-Sample Team Alpha #11  | 11     | porsche   | Stint 1 | Sample Commentator | Practice      | GREEN        | Stand by
-Sample Team Bravo #22  | 22     | bmw       | Stint 2 | Second Commentator | Qualifying    | YELLOW       | Wrap in 30s
-Sample Team Charlie #33| 33     | ferrari   | Stint 3 |                    | Race          | SAFETY CAR   | Throw to break
+Teams                  | Number | Brand Key | Stints  | Streamers          | Session       | Race Control | Cue Preset     | Flag
+Sample Team Alpha #11  | 11     | porsche   | Stint 1 | Sample Commentator | Practice      | GREEN        | Stand by       | Green Flag
+Sample Team Bravo #22  | 22     | bmw       | Stint 2 | Second Commentator | Qualifying    | YELLOW       | Wrap in 30s    | Yellow Flag
+Sample Team Charlie #33| 33     | ferrari   | Stint 3 |                    | Race          | SAFETY CAR   | Throw to break | Safety Car
 ```
 
-The vocabulary columns (`Stints`/`Streamers`/`Session`/`Race Control`/`Cue Preset`) are
-independent lists — blanks are skipped and duplicates dropped. See
+The vocabulary columns (`Stints`/`Streamers`/`Session`/`Race Control`/`Flag`/`Cue Preset`)
+are independent lists — blanks are skipped and duplicates dropped. See
 [Configuration](Configuration#google-sheet--configuration-tab-columns).
+
+The canonical flag states ship default HUD colors: `Green Flag`, `Yellow Flag`,
+`Double Yellow`, `Safety Car`, `Full Course Yellow`, `Code 60`, `Red Flag`,
+`Checkered Flag`. The abbreviations `FCY`/`VSC`/`SC` map onto those. Any other value
+renders in a neutral default style and can be colored per-league via the overlay
+`customCss`.
 
 ---
 
@@ -180,11 +190,12 @@ read-only. Header row in row 1, values written in the cell **below** each header
 | `Streamer` | Current commentator |
 | `Session` | Session label |
 | `Race Control` | Race-control banner text |
+| `Flag` | Race-condition flag (must be in the script's `SETUP_FIELDS`; the Overlay tab mirrors it) |
 | `Team 1` / `Team 2` / `Team 3` | The three podium team names |
 
 ```
-Stint | Streamer           | Session | Race Control | Team 1                | Team 2                 | Team 3
-5     | Sample Commentator | Race    | GREEN        | Sample Team Alpha #11 | Sample Team Bravo #22  | Sample Team Charlie #33
+Stint | Streamer           | Session | Race Control | Flag       | Team 1                | Team 2                 | Team 3
+5     | Sample Commentator | Race    | GREEN        | Green Flag | Sample Team Alpha #11 | Sample Team Bravo #22  | Sample Team Charlie #33
 ```
 
 ---
