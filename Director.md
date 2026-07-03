@@ -41,13 +41,15 @@ one muscle memory:
 
 | Bus | What's on it |
 |---|---|
-| **PGM** | one-press program looks — `STINT A/B`, `SPLIT`, `INTERVIEW`, `STANDBY`, `INTRO`, `OUTRO`, `RED FLAG` (same behavior as the Companion combos below) |
+| **PGM** | one-press program looks — `STINT A/B`, `SPLIT`, `INTERVIEW`, `STANDBY`, `INTRO`, `OUTRO`, `INTERMISSION`, `RED FLAG` (same behavior as the Companion combos below) |
 | **FEEDS** | `NEXT` (the handover), per-feed reloads, POV reload/stop, `FEEDS → STINT…` |
 | **HUD** | the Stint label, Streamer, Session and Race Control dropdowns — they update the HUD live and write back to the Setup tab |
 | **SCN·VIS** | raw scene switches and feed visibility toggles |
+| **TRANS** | transition selector for the next scene switch — **Cut**, **Fade** (default), or **Stinger** |
 | **GFX** | graphics toggles (HUD, standings, schedule, results, weather, covers) |
+| **FLAG GFX** | mutually exclusive flag-status graphic overlays — exactly one active at a time (or none); distinct from the flag-text chip in the HUD |
 | **TIMER** | the race timer ([Race Timer](Race-Timer)) |
-| **AUDIO** | per-source dB sliders, 0 dB reset and mutes |
+| **AUDIO** | per-source dB sliders, 0 dB reset and mutes; includes an **Intermission Music** fader for the music track in the Intermission scene |
 | **URLs** | collapsible editor for the schedule and POV URLs |
 
 All controls — scenes, sources, audio, feeds, timer, HUD, and URLs — work
@@ -127,6 +129,27 @@ bottom.
 > corrections/takeovers. **STINT LABEL** (HUD bus) only changes the text
 > viewers see on the overlay — harmless. Advancing to the next commentator
 > stream is `NEXT`.
+
+### Transition
+
+The **TRANS** bar sets the OBS transition used the next time the panel or a
+macro switches the active scene. It is **sticky** — the choice persists across
+takes until you change it (a page reload resets it to the default, Fade).
+
+| Choice | Behaviour |
+|---|---|
+| **Cut** | Instant — no transition effect |
+| **Fade** | Cross-fade; the duration field (in ms) controls how long it lasts — **default** |
+| **Stinger** | Plays the Stinger transition configured in OBS; falls back to a cut if no Stinger is configured, with a note in the log |
+
+The transition applies to **scene switches** only — buttons on the **PGM** and
+**SCN·VIS** busses and the scene-switch step inside macros. It does **not**
+apply to **source toggles** (show/hide on the GFX, FLAG GFX, or SCN·VIS rows)
+— an OBS-WebSocket limitation.
+
+**Cut and Fade always work.** Stinger requires the producer to have a Stinger
+transition configured in OBS (with a media file set in the transition's
+settings); if none is present the take falls back to a cut.
 
 ## Director panel — HUD row
 
@@ -228,7 +251,7 @@ the producer's machine.
 
 ## Cues
 
-The panel has a collapsible **Cues** section — a director→talent text-cue channel
+The panel has a collapsible **Cues** section — a director→commentator text-cue channel
 (a text-only stand-in for an earpiece). It lets you send a short on-screen message
 directly to one or more commentators without leaving the panel.
 
@@ -236,7 +259,7 @@ directly to one or more commentators without leaving the panel.
 
 1. Pick a **target** from the dropdown:
    - a specific commentator by name (from the Crew/schedule roster),
-   - **All talent** — sent to every commentator's cockpit, or
+   - **All commentators** — sent to every commentator's cockpit, or
    - **On air** — the relay resolves this server-side to whoever is currently on the
      live feed at the moment you press Send.
 2. Pick a **level**:
@@ -267,7 +290,7 @@ flips between them. Everything below is a single tap.
 
 | Row | Buttons |
 |-----|---------|
-| **Combos** | `SPLIT`, `STINT A`, `STINT B`, `INTERVIEW`, `STANDBY`, `INTRO`, `OUTRO` — one press sets a whole look (the scene **and** the right feeds and audio). `SPLIT` also sets **Race Control → *Driver Swaps***; `STINT A` / `STINT B` **clear Race Control** on the way back — unconditionally, whatever it currently shows — as does the `Feeds Next` handover when it cuts the program back to **Stint**. `INTRO` / `OUTRO` cut to the looping intro/outro clip (with its own audio) and mute the live feeds; they light while on air. `RED FLAG` is a toggle: first press shows the Standby Cover in the Stint scene **and** sets Race Control to *Red Flag - Race Suspended*; second press hides the cover and clears Race Control. It lights red while the cover is up |
+| **Combos** | `SPLIT`, `STINT A`, `STINT B`, `INTERVIEW`, `STANDBY`, `INTRO`, `OUTRO`, `INTERMISSION` — one press sets a whole look (the scene **and** the right feeds and audio). `SPLIT` also sets **Race Control → *Driver Swaps***; `STINT A` / `STINT B` **clear Race Control** on the way back — unconditionally, whatever it currently shows — as does the `Feeds Next` handover when it cuts the program back to **Stint**. `INTRO` / `OUTRO` cut to the looping intro/outro clip (with its own audio) and mute the live feeds; they light while on air. `INTERMISSION` cuts to the **Intermission** scene (the full-screen background graphic, looping music track, and read-only broadcast-chat panel) — a pure scene switch that leaves the audio mixer untouched (the feeds aren't in this scene, so their audio stops on its own; nothing to un-mute on the way back); when to use it is up to the team. `RED FLAG` is a toggle: first press shows the Standby Cover in the Stint scene **and** sets Race Control to *Red Flag - Race Suspended*; second press hides the cover and clears Race Control. It lights red while the cover is up |
 | **Scenes + relay** | `Stint Scene`, `Split Scene`, `Interview Scene`, `Standby Scene`, `Feeds Next` (the handover), `Feeds Reload`, `Feeds Status` |
 | **Feeds & reloads** | `Feed A Toggle`, `Feed B Toggle`, `POV Toggle`, `Feed A Reload` (reconnect only Feed A → `/reload/A`), `Feed B Reload` (→ `/reload/B`), `POV Reload`, `POV Stop` |
 | **Graphics & weather** | `Standings`, `Schedule`, `Race Results`, `Quali Results`, `Standby Toggle` (incident cover — see [The race](#through-the-broadcast-scene--hud-cues)), `Weather Race (1) Toggle`, `Weather Race (2) Toggle`, `Weather Quali Toggle` — the three weather buttons are full-screen Stint overlays, each an independent toggle like Standings/Results |
@@ -298,13 +321,19 @@ flips between them. Everything below is a single tap.
 | Row | Buttons |
 |-----|---------|
 | **Flag** | `FLAG GREEN`, `FLAG YELLOW`, `SAFETY CAR`, `FCY` (Full Course Yellow), `RED FLAG`, `CLEAR FLAG` — each sets (or clears) the colour-coded **race-condition flag** HUD element (`/setup/set/flag/<state>`, `CLEAR FLAG` → `/setup/clear/flag`). The flag's vocabulary comes from the sheet's Configuration **Flag** column; these buttons cover the canonical states |
+| **Flag Gfx** | `GFX GREEN`, `GFX YELLOW`, `GFX SC`, `GFX VSC`, `GFX RED`, `GFX CLEAR` — toggles a full-screen flag-status **graphic overlay** in the Stint and Splitscreen scenes (`/obs/flag/set/<key>`, `GFX CLEAR` → `/obs/flag/clear`). Exactly one is active at a time; pressing a new one hides the previous. These are the *graphic* alternative to the Flag row above — the two controls are independent |
 
-> This is a **separate** element from the page-1 `RED FLAG` combo (which drives the
-> Race Control banner + the Standby cover). The race-condition flag is shown
+> The **Flag** row (text chip) is a **separate** element from the page-1 `RED FLAG` combo (which drives the
+> Race Control banner + the Standby cover). The race-condition flag text chip is shown
 > color-coded in the HUD, is hidden until set, and **persists across stint
-> handovers** until you clear it. Same control is on the panel's **FLAG** dropdown.
+> handovers** until you clear it. Same text control is on the panel's **FLAG** dropdown.
+>
+> The **Flag Gfx** row drives relay-mediated OBS source visibility (`/obs/flag/*`) and
+> requires the five optional `Flag …` PNGs from the Sheet **Assets** tab
+> (see [Sheet template](Sheet-Template#assets-tab)). A missing PNG is non-fatal — OBS
+> shows nothing for that state. The panel's **Flag Gfx** row is the equivalent control.
 
-![Companion page 3 — race-condition flag: set Green / Yellow / Safety Car / FCY / Red, or clear](images/companion-page3-flags.png)
+![Companion page 3 — race-condition flag: text row (Green / Yellow / Safety Car / FCY / Red / Clear) and graphic row (GFX Green / Yellow / SC / VSC / Red / Clear)](images/companion-page3-flags.png)
 
 How the board is imported and built: [Companion](Companion).
 

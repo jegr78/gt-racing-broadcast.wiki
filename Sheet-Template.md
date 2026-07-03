@@ -40,6 +40,8 @@ with **no leading blank rows**. Most tabs locate their columns **by header text*
 | [Crew](#crew-tab) | `Crew` | `--crew-tab` | relay | Director / producer / commentator / race-control roster |
 | [Producer](#producer-tab) | `Producer` | — | Control Center | Producer-handover schedule with one-click Funnel takeover |
 | [Assets](#assets-tab) | `Assets` | `--assets-tab` | `racecast graphics` / `media` | Links to the broadcast graphics + intro/outro clips |
+| [Brands](#brands-tab) | `Brands` | — | `racecast brands` | Per-league brand-logo overrides for the HUD (optional) |
+| [Event Notes](#event-notes-tab) | `Event Notes` | `--event-notes-tab` | relay | League-owner notes shown as a modal in the console pages (optional) |
 
 ---
 
@@ -270,6 +272,7 @@ in the Sheet — no write-back from the app.
 | `Part` | Human label for the segment (e.g. `1`, `2`, `Night 1`) |
 | `Producer` | The producer's name |
 | `MagicDNS` | That producer's machine's **full Tailscale MagicDNS FQDN** (e.g. `producer-a.tailXXXX.ts.net`). Must be the full `*.ts.net` name — a bare hostname will not match the self-guard |
+| `Stream Key` | **Optional.** A short reference label (e.g. `key1`) for the OBS stream key to use during this Part — the real key is stored as a Script Property, never in a cell. See [Sheet-Webhook — Stream keys](Sheet-Webhook#stream-keys-per-producer-part). |
 
 Duplicate rows are allowed and meaningful: a producer covering two consecutive segments
 → repeat the row with the same Producer and MagicDNS.
@@ -295,6 +298,10 @@ column A and a link in the first non-empty cell to its right.
 - The rows labelled **`Intro Video`** / **`Outro Video`** hold a **YouTube** URL and are
   downloaded by `racecast media` into `runtime/<profile>/media/` (the relay skips them
   for graphics).
+- The row labelled **`Intermission Music`** holds a Google-Drive MP3 link **or** a
+  YouTube/URL and is downloaded by `racecast media` into
+  `runtime/<profile>/media/intermission.mp3`. A synthetic ambient-loop placeholder
+  plays in the OBS scene if the row is absent or the file has not been downloaded yet.
 
 The OBS scene collection expects these graphic labels:
 
@@ -310,13 +317,106 @@ Race Weather 1       | <Drive link>
 Race Weather 2       | <Drive link>
 Quali Weather        | <Drive link>
 Post Race Interviews | <Drive link>
+Intermission         | <Drive link>
+Flag Green           | <Drive link>
+Flag Yellow          | <Drive link>
+Flag Red             | <Drive link>
+Flag Safety Car      | <Drive link>
+Flag Virtual Safety Car | <Drive link>
 Intro Video          | https://www.youtube.com/watch?v=SAMPLE0INTRO
 Outro Video          | https://www.youtube.com/watch?v=SAMPLE0OUTRO
+Intermission Music   | <Drive link or YouTube URL>
 ```
+
+The five **`Flag …`** rows are **optional**. Each is a full-screen transparent 1080p PNG
+placed as an image source in the **Stint** and **Splitscreen** OBS scenes. They are the
+*graphic* alternative to the flag-status **text** chip in the HUD (`Flag` field in the
+Setup tab): the text chip and the graphic overlay are independent controls — you can use
+one, both, or neither depending on your broadcast design. Exactly one flag graphic is
+active at a time (or none); switching to a new one hides the previous. The director
+controls them from the panel's **Flag Gfx** row or the Companion **FLAGS** page's
+graphic row (see [Director](Director#the-companion-web-buttons-board)). A missing
+graphic file is non-fatal — OBS shows a transparent placeholder until you fetch it.
+
+### Hiding OBS-only assets from the crew Graphics browser (optional)
+
+The **cockpit**, **Director Panel**, and **Race Control** pages each show a read-only
+**Graphics** browser — a click-to-open list of the downloaded still-graphics so the crew
+can reference them on air. Some assets are **OBS-internal** (the `Overlay` HUD frame, the
+weather overlays, backgrounds, the flag graphics) and only clutter that list. Mark them
+with an **`Internal`** column so they are hidden from the browser but **still downloaded
+for OBS**.
+
+To use it, give the Assets tab a **header row** and add an `Internal` column — a
+Google-Sheets **checkbox** (`Insert → Checkbox`), the same style as the Crew-tab role
+boxes:
+
+```
+Name                 | Link          | Internal
+Standings            | <Drive link>  | ☐
+Overlay              | <Drive link>  | ☑
+Flag Green           | <Drive link>  | ☑
+```
+
+- A **ticked** box = internal → the asset downloads to OBS as before but is **omitted**
+  from the crew Graphics browser. Unticked/empty = shown to the crew.
+- The `Internal` flag is read **independently of the link**, so you can tick a row that
+  has **no link** (e.g. a placeholder-seeded weather overlay) purely to hide it.
+- Accepted header names: `Internal`, `OBS only`, `OBS-only`. Column A stays the label
+  (`Name`/`Label`).
+- Fully optional and backward compatible: an Assets tab with **no header row / no
+  `Internal` column** shows **every** graphic in the browser (the previous behaviour).
+- Re-run `racecast graphics` after changing the column — the flag is captured into
+  `runtime/<profile>/graphics/manifest.json` at download time (the same cadence as the
+  graphics themselves).
 
 A missing graphic is non-fatal — `racecast setup` warns and OBS shows black until you
 run `racecast graphics`. The graphics/clips are **never committed**; they always come
 from the Sheet. See [Configuration](Configuration#sheet-driven-graphics).
+
+---
+
+## Brands tab
+
+**Optional.** Overrides or adds manufacturer (brand) logos shown in the HUD. Without this tab the committed base logos in `src/assets/brands/` serve for all leagues. Add rows only for manufacturers you want to override or that the base set does not include.
+
+Header row in row 1, two columns:
+
+| Column header | Meaning |
+|---|---|
+| `Brand` | Manufacturer name; normalized the same way as the Configuration tab's `Brand Key`/`Brand Name`/`Brand` column: lowercased, runs of whitespace replaced by a single hyphen, and any character outside `a–z 0–9 -` removed. So `BMW` → `bmw`, `Aston Martin` → `aston-martin`, `Mercedes-AMG` → `mercedes-amg`; `BMW` overrides the built-in `bmw` logo and a new `Cupra` adds `cupra` |
+| `Logo` | A Google-Drive **share link** to the logo image (`File → Share → Copy link`), the same format as the Assets-tab graphics |
+
+```
+Brand   | Logo
+BMW     | https://drive.google.com/file/d/<ID>/view?usp=sharing
+Cupra   | https://drive.google.com/file/d/<ID>/view?usp=sharing
+```
+
+`racecast brands` downloads each logo into `runtime/<profile>/brands/<key>.png`. The relay serves `/hud/assets/brands/<key>` from that directory first; if a key is not found there it falls back to the committed `src/assets/brands/` base set. Run `racecast brands` (or the Control Center **Profile** view → **Brands → Download**) before an event whenever logos change.
+
+---
+
+## Event Notes tab
+
+**Optional.** League-owner notes shown as a toggleable `📋 Notes` modal in the Director Panel, Commentator Cockpit, and Race Control desk. The tab is read-only / admin-owned — the league owner maintains it directly in the Sheet per event, and it is never written from the consoles. If the tab is absent or contains no notes, the modal button self-hides.
+
+Header row in row 1, three columns:
+
+| Column header | Required? | Meaning |
+|---|---|---|
+| `Heading` | optional | A bold label line shown above its note |
+| `Note` | required | The note text; rows with an empty Note are skipped |
+| `Priority` | optional | `Important` highlights the note with accent styling and a left border; empty / `Info` / anything else = normal styling |
+
+```
+Heading        | Note                                    | Priority
+Safety Brief   | Check brake temps before first stint   | Important
+Pit Strategy   | Box on even hours for driver swap      |
+Weather        | Rain expected after hour 2             | Info
+```
+
+The relay reads this tab via `--event-notes-tab` (default `Event Notes`). Disable the modal with `--no-event-notes`, or a custom `--sheet-csv-url` also disables it (same as the Channel and Crew tabs).
 
 ---
 

@@ -24,13 +24,15 @@ collection.
 
 - **Stint** — the active feed full-screen + HUD overlay (POV PiP lives only here). It also
   holds a hidden **Standby Cover** (the dedicated `Standby Cover.png` graphic — a neutral
-  cover, distinct from the Standby scene's `Standby.png` thumbnail) **below the HUD group**,
+  cover, distinct from the Standby scene's `Standby.png` thumbnail) **below the `Stint HUD` group**,
   so showing it hides the feeds and the POV PiP while the Race Control banner and timer stay
   on top. The director toggles it with the Companion **Standby Toggle** button (a
   *Set Source Visibility* toggle on `Stint / Standby Cover`, with a *Source Visible*
   feedback so it lights while active). Re-add the source after a rebuild with
   `python3 tools/add_standby_cover.py src/obs/GT_Endurance.json`.
-- **Splitscreen** — two feeds side by side, for the ~10-minute handover.
+- **Splitscreen** — two feeds side by side, for the ~10-minute handover. Its `Split HUD`
+  group adds **CURRENT/NEXT** labels above the on-air and waiting feed (the on-air feed reads
+  CURRENT); these are relay-driven (`/splitscreen`).
 - **Interview** — interview graphic + Discord audio.
 - **Standby / BRB** — for breaks.
 - **Intro** / **Outro** — full-screen stream-open and stream-close clips that **loop with
@@ -39,17 +41,33 @@ collection.
   tokenised as `__RACECAST_MEDIA__` in the collection and resolved by `setup-assets.py`; download
   or refresh the clips from the Sheet **Assets** tab with `racecast media`
   (see [Configuration](Configuration)). If the clips are missing the scene shows black.
+- **Intermission** — three sources in one scene: a full-screen league background graphic
+  (`runtime/<profile>/graphics/Intermission.png`, Sheet label **`Intermission`**, downloaded
+  by `racecast graphics`); a **looping music** track (`runtime/<profile>/media/intermission.mp3`,
+  Sheet label **`Intermission Music`**, downloaded by `racecast media` — a synthetic
+  ambient-loop placeholder plays if the file is absent); and a read-only **broadcast-chat
+  panel** (a Browser Source pointed at `http://127.0.0.1:8088/intermission`, served by the
+  relay — it mirrors the public YouTube/Twitch broadcast chat and auto-scrolls; the relay
+  must be running for it to render). The director cuts to this scene with the Companion
+  **INTERMISSION** button or the panel's **INTERMISSION** macro; when to use it is up to
+  the team. The per-league overlay file `profiles/<name>/overlay/intermission.css` overrides
+  the chat panel's appearance (see [HUD overlays](HUD-Overlays)).
 
 > **Broadcast graphics are local files.** The still-graphics image sources — Overlay,
-> Standings, Schedule, Race Results, Quali Results, Standby, Standby Cover, and the three
-> **weather** overlays (**Race Weather 1**, **Race Weather 2**, **Quali Weather**) — read from
+> Standings, Schedule, Race Results, Quali Results, Standby, Standby Cover, the three
+> **weather** overlays (**Race Weather 1**, **Race Weather 2**, **Quali Weather**), and the five
+> optional **flag-status graphics** (**Flag Green**, **Flag Yellow**, **Flag Red**,
+> **Flag Safety Car**, **Flag Virtual Safety Car**) — read from
 > `runtime/graphics/<Label>.png`. They are tokenised `__RACECAST_GRAPHICS__` in the collection
 > and resolved by `setup-assets.py`. Download them from the Sheet **Assets** tab with
 > `racecast graphics` (one PNG per Assets row, the Sheet label is the
 > filename); a source whose file is missing shows black until you fetch it. The three
 > weather graphics are **hidden full-screen overlays in the Stint scene**, each switchable
 > by its own Companion toggle (`Weather Race (1) Toggle` / `Weather Race (2) Toggle` / `Weather Quali Toggle` — see
-> [Director guide](Director)), exactly like the Standings/Results toggles.
+> [Director guide](Director)), exactly like the Standings/Results toggles. The five flag-status
+> graphics are **hidden full-screen overlays in the Stint and Splitscreen scenes**, toggled
+> mutually exclusively from the panel's **Flag Gfx** row or the Companion **FLAGS** page's
+> graphic row — they are the *graphic* parallel to the flag-text chip and are fully optional.
 
 ## 3. Media Sources (the feeds)
 
