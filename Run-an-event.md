@@ -78,16 +78,21 @@ the Control Center; the CLI alternative is in italics.
    (Standings, Schedule, Race/Quali Results, the three weather overlays, Standby, …). Run
    it whenever the sheet graphics changed. The **weather** graphics are then available as
    full-screen toggles during the race (see [Director guide](Director)). *CLI: `racecast graphics`.*
-8. **Preflight → Run** — fix anything it flags. *CLI: `racecast preflight`.*
-9. **Home → Start event** brings up Tailscale, Discord, the relay, OBS and
+8. **Refresh the brand logos** (only if the league uses per-team logo overrides):
+   **Assets → Brands → Download** — pulls the per-league logo overrides from the Sheet
+   **Brands** tab into the active profile's `runtime/<profile>/brands/`, where they win
+   over the bundled defaults on the HUD. Run it whenever the Brands tab changed. *CLI:
+   `racecast brands`.*
+9. **Preflight → Run** — fix anything it flags. *CLI: `racecast preflight`.*
+10. **Home → Start event** brings up Tailscale, Discord, the relay, OBS and
    Companion in one go. If Tailscale's backend is stopped, this connects it
    automatically — no click in the Tailscale GUI needed. (Or start them individually
    from **Relay** and **Apps**.) Confirm each live feed shows up in OBS. *CLI:
    `racecast event start`, or `racecast relay start` then `racecast companion start`.*
-10. On the **Home** dashboard, make sure **Companion** is connected and a director
+11. On the **Home** dashboard, make sure **Companion** is connected and a director
    can reach the Web Buttons page (`http://<producer-tailscale-ip>:8000/tablet`) (first-time directors:
    [Director setup](Director-Setup)).
-11. **Enter the league's stream key** in OBS (**Settings → Stream**).
+12. **Enter the league's stream key** in OBS (**Settings → Stream**).
 
 ## Go live
 
@@ -121,8 +126,7 @@ so the Stream Deck and the panel share one muscle memory:
 | **GFX** | graphics toggles (HUD, Standings, Schedule, results, weather, covers) |
 | **TIMER** | the race timer (see [Race Timer](Race-Timer)) |
 | **AUDIO** | per-input dB sliders, 0 dB reset and mutes |
-| **URLs** | collapsible editor for the Schedule rows (per-stint Streamer + Stint label dropdowns + URL, rows live on a feed are marked A/B) and the POV URL — saves write the sheet; feeds pick changes up on RELOAD/NEXT. On handover the on-air row's Streamer + Stint label auto-fill the HUD |
-| **Qualifying** | collapsible section for the single qualifying stream (different day): **QUALIFYING / RACE MODE** switches the relay's active schedule (Qualifying tab served on Feed A), plus a one-row Streamer/Stint/URL editor writing the Qualifying tab. Or bring the stack up in that mode with `racecast event start --qualifying` ([Director guide](Director#director-panel--qualifying)) |
+| **Schedule** | one collapsible, mode-aware editor. Its header shows the mode (**RACE** / **QUALIFYING**) and a single **switch → QUALIFYING / RACE** button. Race mode: per-stint Streamer + Stint label dropdowns + URL (rows live on a feed marked A/B); qualifying mode: the single Qualifying-tab row served on Feed A (different day). The **POV** URL row shows in both modes. Saves write the sheet; feeds pick changes up on RELOAD/NEXT; on handover the on-air row's Streamer + Stint label auto-fill the HUD. Bring the stack up already in qualifying with `racecast event start --qualifying` ([Director guide](Director#director-panel--qualifying)) |
 
 The status strip at the top shows what is on air, which stint each feed
 carries, the POV state and the race timer. **Every control works relay-only** —
@@ -146,6 +150,22 @@ panel holds no OBS credential, it also works in full over the public Funnel at
 | `8000` | Companion — Web Buttons (`/tablet`) |
 | `4455` | OBS-WebSocket (local only — never funnelled; the relay uses it to drive OBS) |
 | `8089` | the Control Center (`racecast-ui`, local only) |
+
+### Broadcast Parts (Director Panel)
+
+Long races are split into **Parts** (each a separate YouTube broadcast with its
+own stream key, from the Sheet **Producer** tab). The Director Panel drives them —
+no producer machine access needed:
+
+1. `racecast event start` resets to **Part 1** (offline). Recovery after a mid-event
+   restart: `racecast event start --part N`.
+2. In the panel, click **Start Part N** → type the confirmation phrase
+   (`START PART N`) → the relay sets that Part's stream key and goes live.
+3. **End Part N** (type `END PART N`) stops the broadcast. If a next Part exists the
+   panel offers **Start Part N+1**; the last (or only) Part just stops.
+
+Every go-live / end requires the typed phrase — a stray tap can't change the live
+state. A league with no Producer tab keeps the plain **GO LIVE** button.
 
 ## During the race: driver changes
 
