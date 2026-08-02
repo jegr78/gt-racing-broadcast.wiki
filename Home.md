@@ -1,6 +1,6 @@
-# GT Endurance Racing Broadcast
+# GT Racing Broadcast
 
-This wiki is for everyone who runs the **GT Endurance Racing** sim-racing broadcast — whether
+This wiki is for everyone who runs the **GT Racing** sim-racing broadcast — whether
 you set up the machine, run the show, or direct it remotely.
 
 **In one picture:** each stint has a commentator streaming the race on their own YouTube
@@ -31,6 +31,7 @@ flowchart LR
 
 - **What is the Control Center?** → [The Control Center](Control-Center)
 - **Setting up a machine for the first time?** → [Set up the broadcast PC](Set-up-the-broadcast-PC)
+  (on Arch, read [this supplement](Arch-Linux) alongside it — worked through on CachyOS)
 - **Running a show today?** → [Run an event](Run-an-event)
 - **Producing from a cloud GPU box?** → [Remote producer (cloud GPU box)](Cloud-Producer)
 - **You're the remote director?** → [Director setup](Director-Setup) (first
