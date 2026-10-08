@@ -375,7 +375,9 @@ for the run.
 - The mic is audible exactly when the local feed is audible: on air in `Stint`, and in
   `Splitscreen` while the local stint is the audible side. Nothing switches it
   separately, and the OBS input `Commentary Mic Device` stays muted on this machine
-  (unmuting it would double the voice, early).
+  (unmuting it would double the voice, early). The relay enforces that: it checks the
+  input every few seconds and mutes it again if anything unmuted it, with a WARNING in
+  the relay log and a line in the post-event report.
 - The OBS fader and mute of the local feed move game sound and voice together. The mic's
   level relative to the game is `RACECAST_MIC_GAIN_DB` in `.env` (dB, default `0`, range
   -20 to +20), read at the next start of the local stint.
@@ -387,12 +389,20 @@ for the run.
   fails, the stint runs without the mic and says so in `feed_A.log`/`feed_B.log` and on
   the Director Panel's feed line.
 
-**Without a mic for the capture** (no mic configured, or a solo profile) the
+**Without a mic for the capture** (an endurance profile with no mic configured) the
 microphone is **not** part of the capture. It is the OBS input
 `Commentary Mic Device` in the `Stint` and `Splitscreen` scenes, set from `RACECAST_MIC`
 when you run `racecast setup` and re-import the collection in OBS. It ships muted.
 
-On such a machine with `RACECAST_CAPTURE` set, the relay opens the mic while the local stint
+**In a solo profile** the mic is never part of the capture either, and the relay does not
+manage it. It is the nested scene `Commentary Mic` (input `Commentary Mic Device`, set from
+`RACECAST_MIC` by `racecast setup`) inside `Program`, `Interview`, `Standby`,
+`Intermission` and `Discord`; the `Intro` and `Outro` clips carry their own audio and do
+not include it. It ships **unmuted**, because it is the main audio of a solo broadcast.
+You set its level and mute it with the Director Panel's **Mic** fader or in OBS; the relay
+never mutes it on its own.
+
+On an endurance machine with `RACECAST_CAPTURE` set, the relay opens the mic while the local stint
 is on air and mutes it on every handover to a remote stint. `SPLIT` follows the on-air
 feed: the mic stays open while the local stint is the audible one and is muted when the
 remote feed is. `STINT A` / `STINT B`
@@ -400,8 +410,8 @@ follow the same rule (the relay's `/obs/stint/<A|B>`): the mic opens only when t
 feed is the local one. The one gap is the break-glass case where the relay cannot reach
 OBS: the Companion STINT buttons still switch the feeds directly, but leave the mic as it
 was (see [Director → At a driver change](Director#at-a-driver-change) and
-[Companion](Companion)). The Control Center's device picker covers solo profiles only; on
-an endurance machine use `.env` or `racecast device-scan --mic`.
+[Companion](Companion)). Pick the mic in the Control Center (**General Settings →
+Devices**), with `racecast device-scan --mic`, or in `.env`.
 
 A collection imported before this feature has no mic input. The relay then logs a
 WARNING (run `racecast setup` and re-import) and the local stint goes out without the
@@ -478,6 +488,36 @@ Flags and brand logos are bundled assets resolved from text: the Country text �
 flag with `python3 tools/fetch-flags.py` (fetches only what is missing). Flags:
 `--no-hud` (disable), `--overlay-tab` / `--config-tab` (tab names), `--hud-poll`
 (refresh seconds, default 5). See [OBS Setup](OBS-Setup) for the source itself.
+
+**Telemetry block (solo POV).** `/telemetry/show`, `/telemetry/hide` and
+`/telemetry/toggle` show or hide the HUD's GT7 telemetry block (the webcam frame
+stays). The relay stores the choice in `runtime/<profile>/telemetry-view.json`, so it
+survives a relay restart; `/telemetry/data` and `/status` (`telemetry.visible`) report
+it. Outside a solo POV broadcast these routes answer 404, like `/telemetry/data`.
+
+**Car name (solo POV).** Every GT7 telemetry packet carries a car id. The relay
+resolves it to maker, model and class through the car tables it ships with, from the
+community database [ddm999/gt7info](https://github.com/ddm999/gt7info). The HUD shows
+maker and model above the telemetry panel (the `Car` element in the overlay builder),
+and the Director Panel's status strip shows it too. `/telemetry/data` and `/status`
+(`telemetry.car`) report `{id, maker, name, group}`. A car added by a GT7 update after
+the tables were refreshed shows as `Car #<id>` until the next release updates them.
+
+**Steering wheel (solo POV).** A wheel icon left of the telemetry panel turns with
+the driver's steering, from the extended telemetry packet (see below). It is the
+`Steering wheel` element in the overlay builder, hides with the rest of the telemetry
+block, and stays hidden while GT7 sends only the base packet. `/telemetry/data`
+reports the angle as `steer_deg` (degrees, positive = left).
+
+**Telemetry packet format.** The relay asks GT7 for its extended telemetry packet,
+which adds the steering angle, the driver's pedal input and the car's accelerations
+to the base values. GT7 only changes the format of a stream that has stopped. So if
+the console still streams the base format when the relay starts, e.g. from a relay
+that ran before, the relay goes quiet once until that stream ends and then requests
+the extended one. The base values keep coming until the old stream ends (up to about
+15 seconds), then the HUD telemetry freezes for 2 to 3 seconds. This happens at most once
+per relay start. If GT7 keeps sending the base format after that, the relay keeps
+using it and only the extended values are missing.
 
 ---
 

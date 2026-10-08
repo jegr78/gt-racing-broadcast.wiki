@@ -64,6 +64,17 @@ exposes these ids:
 The POV box (frame + name) is shown only while the POV PiP is toggled on (driven by the
 relay's `pov_shown`, via `/hud/data` `povActive`).
 
+In a solo profile, `#webcam` (the webcam frame) and `#tyres-capture` (the tyres/fuel
+crop box) also drive OBS sources: their box sets the position and size of **Solo Webcam**
+and **Solo Tyres/Fuel Capture** in the Program scene, and hiding the slot
+(`display: none`, or hiding it in the builder) hides that OBS source too, so the choice
+travels with `profile export`. `racecast setup` writes it into the OBS import in both
+directions: a hidden slot's source is hidden, any other is shown. A relay start, an event
+start, `racecast obs refresh` and a backup restore only **hide** a source whose slot is
+hidden; they never show one, so a webcam the director switched off on air (the panel's
+`WEBCAM` key) stays off. `#pov` only places Feed POV; showing
+and hiding it stays with the director's POV toggle.
+
 ## Team colours and qualifying lap
 
 Three more overrides, all optional and driven by Sheet data rather than columns in the
@@ -122,6 +133,14 @@ machine-wide library (`runtime/fonts/`) shared across all leagues, no per-league
 re-download. When a league's design uses a font, it is copied into that league's
 `overlay/fonts/` on save, so the overlay works offline and **profile export** stays
 self-contained.
+
+An update never replaces a font file that is already on disk, so it does not repair a
+bundled font that an older version shipped broken (for example, missing Latin letters
+and falling back to a serif). **Restore bundled fonts** in **General Settings → Overlay
+fonts**, or `racecast fonts restore --force`, overwrites the bundled fonts in the
+library and the same-named copies in every league's `overlay/fonts/`. Fonts you added
+under a name the bundle does not use stay untouched. Afterwards run `racecast obs
+refresh` so OBS reloads them.
 
 How it round-trips: the builder owns a `layout-<page>.json` model and **compiles** it into
 the same `profiles/<name>/overlay/<page>.css` the relay serves, so everything below about

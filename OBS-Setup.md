@@ -58,23 +58,32 @@ collection.
   must be running for it to render). The director cuts to this scene with the Companion
   **INTERMISSION** button or the panel's **INTERMISSION** macro; when to use it is up to
   the team. The per-league overlay file `profiles/<name>/overlay/intermission.css` overrides
-  the chat panel's appearance (see [HUD overlays](HUD-Overlays)).
+  the chat panel's appearance (see [HUD overlays](HUD-Overlays)). In the **solo POV**
+  collection the scene also shows the driver's webcam (the **Solo Webcam** scene) to the
+  left of the chat panel: 1152×648 (60% of the frame width), its bottom edge flush with
+  the panel's. It sits above the background and below the chat. That alignment
+  assumes the default panel geometry: if `intermission.css` moves or resizes the
+  panel, reposition the webcam in OBS to match.
 
 > **Broadcast graphics are local files.** The still-graphics image sources. Overlay,
 > Standings, Schedule, Race Results, Quali Results, Standby, Standby Cover, the three
-> **weather** overlays (**Race Weather 1**, **Race Weather 2**, **Quali Weather**), and the five
+> **weather** overlays (**Race Weather 1**, **Race Weather 2**, **Quali Weather**), and the six
 > optional **flag-status graphics** (**Flag Green**, **Flag Yellow**, **Flag Red**,
-> **Flag Safety Car**, **Flag Virtual Safety Car**): read from
+> **Flag Safety Car**, **Flag Virtual Safety Car**, **Flag Checkered**): read from
 > `runtime/graphics/<Label>.png`. They are tokenised `__RACECAST_GRAPHICS__` in the collection
 > and resolved by `setup-assets.py`. Download them from the Sheet **Assets** tab with
 > `racecast graphics` (one PNG per Assets row, the Sheet label is the
 > filename); a source whose file is missing shows black until you fetch it. The three
 > weather graphics are **hidden full-screen overlays in the Stint scene**, each switchable
 > by its own Companion toggle (`Weather Race (1) Toggle` / `Weather Race (2) Toggle` / `Weather Quali Toggle`: see
-> [Director guide](Director)), exactly like the Standings/Results toggles. The five flag-status
-> graphics are **hidden full-screen overlays in the Stint and Splitscreen scenes**, toggled
+> [Director guide](Director)), exactly like the Standings/Results toggles. The six flag-status
+> graphics are **hidden full-screen overlays in the Stint and Splitscreen scenes**, in a solo
+> collection in the **Program** scene. They are toggled
 > mutually exclusively from the panel's **Flag Gfx** row or the Companion **FLAGS** page's
 > graphic row: they are the *graphic* parallel to the flag-text chip and are fully optional.
+> The panel and the Race Control desk offer only the flags whose PNG the Sheet links.
+> **Flag Checkered** came later: a collection imported before it lacks the source, so
+> re-import the collection (`racecast setup`) to use it.
 
 ## 3. Media Sources (the feeds)
 

@@ -34,23 +34,101 @@ practical differences:
 - **Fallback: direct on the tailnet.** If you joined the producer's tailnet, open
   `http://<producer-tailscale-ip>:8088/panel` directly.
 
-The page is organized as horizontal busses; the Stream Deck pages and the panel share
-one muscle memory:
+The page is a fixed frame of four columns, so nothing you need on air scrolls away:
 
-![The director panel, the whole show on one page: the PGM, FEEDS, HUD, SCN·VIS, GFX, TIMER, AUDIO and CUES busses, a status strip, and the collapsible Schedule and Chat sections](images/director-panel.png)
+- **Navigation** (left): the topic areas. **On air**: Handover, Graphics, HUD, Cues,
+  Audio. **Operations**: Broadcast, Schedule, Setup, Troubleshoot. Each entry carries a
+  status dot and a one-line reason, e.g. `stint 4 ready`, `Feed B down`, `stream live`.
+  The order is not a procedure; open whichever area you need. The panel remembers the
+  last area per browser.
+- **Live column**: the program preview with the feed tiles, what is on air, the PGM
+  scene keys, the transition, and the handover keys **ARM** and **NEXT**. Graphic
+  requests from the crew appear here too, under what is on air (see below).
+- **Workspace** (middle): the area you picked. Above it a "next step" line names the
+  next handover step from the relay's state: a missing or submitted link for the next
+  stint first, then ARM, then the cut. Only the next stint's missing link turns the
+  Schedule dot amber. The action log sits below the area.
+- **Chat rail** (right): crew chat above the broadcast chat, always visible. Drag the
+  divider between them (or focus it and use the arrow keys) to share the height; the
+  panel remembers the split.
+
+Below 1600 px width the navigation collapses to letters; the `«`/`»` key does the same
+on a wide screen. Below 1280 px the chats move into a drawer opened by the **Chats**
+button in the header, which also counts unread crew messages. Below 900 px (a phone)
+the page becomes one column: live column, navigation, area, chats.
+
+![The director panel: navigation on the left, the live column with program preview, a crew graphic request, ARM, NEXT and scene keys, the Handover area in the middle, and the crew and broadcast chats on the right](images/director-panel.png)
+
+Where each bus lives:
 
 | Bus | What's on it |
 |---|---|
-| **PGM** | one-press program looks: `STINT A/B`, `SPLIT`, `INTERVIEW`, `STANDBY`, `INTRO`, `OUTRO`, `TRAILER`, `INTERMISSION`, `RED FLAG` (same behavior as the Companion combos below) |
-| **FEEDS** | `NEXT` (the handover), **`ARM A/B` / `STOP A/B`** (arm a feed's pull before a swap / stop it), per-feed reloads, `RESET A/B → LIVE` (reconnect OBS to one feed, see [Dropping a backlog](#dropping-a-backlog)), POV reload/stop, `FEEDS → STINT…` |
-| **HUD** | the Stint label, Streamer, Session and Race Control dropdowns, they update the HUD live and write back to the Setup tab |
-| **SCN·VIS** | raw scene switches and feed visibility toggles |
-| **TRANS** | transition selector for the next scene switch. **Cut**, **Fade** (default), or **Stinger** |
-| **GFX** | graphics toggles (HUD, standings, schedule, results, weather, covers) |
+| **PGM** (live column) | one-press program looks: `STINT`, `SPLIT`, `INTERVIEW`, `STANDBY`, `INTRO`, `OUTRO`, `TRAILER`, `INTERMISSION`, `RED FLAG` (same behavior as the Companion combos below) |
+| **FEEDS** (Troubleshoot) | **`ARM A/B` / `STOP A/B`** per feed, per-feed reloads, `RESET A/B → LIVE` (reconnect OBS to one feed, see [Dropping a backlog](#dropping-a-backlog)), POV reload/stop, `FEEDS → STINT…` |
+| **HUD** (HUD area) | the Stint label, Streamer, Session and Race Control dropdowns, they update the HUD live and write back to the Setup tab |
+| **Overlays** (live column) | picture-in-picture toggles: `POV`; in solo also `WEBCAM` and, for a POV profile, `TELEMETRY` |
+| **Raw scenes** (Troubleshoot) | scene switches without audio (the audio stays as it is) |
+| **TRANS** (live column) | transition selector for the next scene switch. **Cut**, **Fade** (default), or **Stinger** |
+| **GFX** (Graphics area) | graphics toggles (HUD, standings, schedule, results, weather, covers) |
 | **FLAG GFX** | mutually exclusive flag-status graphic overlays, exactly one active at a time (or none); distinct from the flag-text chip in the HUD |
-| **TIMER** | the race timer ([Race Timer](Race-Timer)) |
-| **AUDIO** | per-source dB sliders, 0 dB reset and mutes; includes an **Intermission Music** fader for the music track in the Intermission scene |
-| **URLs** | collapsible editor for the schedule and POV URLs |
+| **CREW GRAPHIC TAKES** (bottom of the Graphics area) | the live take mode per crew role, **Commentator** and **Race Control**: `OFF` (no takes), `REQUEST` (the crew asks, you take or decline) or `DIRECT` (the crew takes graphics itself). Each key explains its mode on hover. It starts from the league's `GRAPHICS_TAKE` and returns to it when the relay restarts. Changing a mode drops the open requests |
+| **TIMER** (HUD area) | the race timer ([Race Timer](Race-Timer)) |
+| **AUDIO** (Audio area) | per-source dB sliders, 0 dB reset and mutes; includes an **Intermission Music** fader for the music track in the Intermission scene |
+| **URLs** (Schedule area) | the editor for the schedule and POV URLs, next to the commentators' link submissions |
+
+The **Handover** area shows the on-air stint, the next stint with its feed state (not
+armed, starting, ready) and the three stints after it: `link ready`, `no link yet`, or a
+commentator's pending link submission. One submission shows its link with an **APPROVE**
+key; two or more for the same stint point to the Schedule area, where each link is listed. **Setup** holds the
+graphics library, **Broadcast** the stream key and the substitution card, and
+**Troubleshoot** the raw feed controls, the emergency feed switch, the raw scenes and the OBS
+page refresh.
+
+### Graphic requests
+
+In `REQUEST` mode commentators and Race Control ask for a graphic instead of putting it on
+air themselves. Each request shows in the live column as "Standings, requested by
+Comms 1", with the seconds left and **TAKE** and **DECLINE**. Two people asking for the same graphic share one
+entry. A request expires after 60 s.
+
+**TAKE** follows the crew rules: the graphic replaces the previous crew graphic and goes
+on air in the requester's name. While its scene is not on air the relay refuses the take
+and the request stays, so you can switch the scene and press **TAKE** again. **DECLINE**
+posts a line in the crew chat. Race Control flag graphics never queue: Race Control sets
+them directly in `REQUEST` mode too.
+
+### Scene macros
+
+Every scene has a macro on the PGM bus that sets the scene and its audio in one press.
+The raw scene keys in Troubleshoot switch only the scene.
+
+Endurance:
+
+| Macro | Scene | Audio |
+|---|---|---|
+| `STINT` | Stint | the on-air feed (and the producer's mic on a local stint) on, the other feed and Discord off. The relay picks the on-air feed; NEXT decides which one that is. Clears Race Control |
+| `SPLIT` | Splitscreen | both feeds visible, the on-air feed audible, the other feed and Discord off. Sets Race Control to *Driver Swaps* |
+| `INTERVIEW` | Interview | Discord on, Feed A and B off |
+| `STANDBY`, `INTRO`, `OUTRO`, `TRAILER` | same name | Feed A, Feed B and Discord off |
+| `INTERMISSION` | Intermission | unchanged (the feeds are not in this scene) |
+
+Solo (Game is the capture card, Mic the commentary microphone):
+
+| Macro | Scene | Game | Mic | Discord |
+|---|---|---|---|---|
+| `PROGRAM` | Program | on | on | off |
+| `INTERVIEW` | Interview | off | on | on |
+| `STANDBY`, `INTERMISSION` | same name | off | on | off |
+| `INTRO`, `OUTRO`, `TRAILER` | same name | off | off | off |
+| `DISCORD` | Discord | off | on | on |
+| `WEBCAM`, `CAPTURE` | Solo Webcam, Solo Capture (full frame) | on | on | off |
+
+The **emergency feed switch** in Troubleshoot (`FEED A ON AIR`, `FEED B ON AIR`) shows
+one feed in the Stint scene with its audio after a confirmation. It is for the case where
+NEXT cannot hand over. The relay then takes that feed as on air: its stint becomes the
+on-air stint, the HUD follows it, and the other feed moves to the next stint (stopped,
+like after a NEXT). The next NEXT hands over from there. Switching to a feed that is
+already on air changes nothing on the relay.
 
 All controls: scenes, sources, audio, feeds, timer, HUD, and URLs, work
 relay-only. The relay calls the producer's local OBS on your behalf; no OBS
@@ -61,14 +139,26 @@ are display-only.
 ### Solo mode
 
 For a **solo** profile (a single-race commentary or driver-POV broadcast: local
-capture + webcam, no A/B feeds) the panel adapts automatically: the FEEDS bus,
-the A/B feed pills and preview tiles, the stint schedule and the qualifying
-editor are hidden, and the POV editor stands on its own card with its own POV
-RELOAD / POV STOP. The OBS control busses retarget to the solo scene collection,
-SCN·VIS switches `PROGRAM` / `INTERVIEW` / `STANDBY` / `INTERMISSION` / `INTRO` /
-`OUTRO` / `DISCORD` and toggles the `WEBCAM` and `POV` picture-in-picture, and the
+capture + webcam, no A/B feeds) the panel adapts automatically: the Handover area,
+ARM and NEXT are hidden, Graphics is the default area, the PGM bus carries the solo
+macros (see [Scene macros](#scene-macros)), and the FEEDS bus, the emergency feed switch,
+the A/B feed pills, the stint schedule and the qualifying editor are hidden. The live
+column previews `CAPTURE` and `WEBCAM` (a commentary profile also `TYRES`) next to
+`POV` instead of the A/B tiles, and the POV editor stands on its own card with its own POV
+RELOAD / POV STOP. The OBS control busses retarget to the solo scene collection.
+The Overlays card in the live column toggles the `WEBCAM` and `POV`
+picture-in-picture (the `WEBCAM` toggle acts on the webcam in the **Program** scene
+only; the one in the solo POV **Intermission** scene is not affected). The Gfx, Pre-race and Grid keys toggle
+their graphics in the **Program** scene, and the
 AUDIO bus exposes the solo mixer: **Game**, **Webcam**, **Mic** (the commentator's
 microphone on the producer machine), **POV**, **Discord** and **Intermission**.
+In a solo **POV** profile Overlays also carries `TELEMETRY`: it shows or hides the
+HUD's whole GT7 telemetry block (panel, tyres, trace, values, delta, time of day),
+for example while waiting in the lobby or watching a replay. The webcam frame stays.
+The relay keeps the choice across restarts; the key lights while the block is shown.
+In a solo **POV** profile the status strip also names the car the driver is in, e.g.
+`CAR Alfa Romeo 155 2.5 V6 TI '93 · Gr.4`, read from the GT7 telemetry. The pill
+appears once the console sends telemetry and follows a car change.
 
 ![The Director Panel in solo mode: feed/schedule controls hidden, solo scene switches, the Game/Webcam/Mic/POV audio mixer, and the POV editor with its own reload/stop](images/director-panel-solo.png)
 
@@ -80,7 +170,7 @@ microphone on the producer machine), **POV**, **Discord** and **Intermission**.
 
 ### Going live: Start/Stop the stream
 
-The **Live Preview** header carries a broadcast button. It shows **OFFLINE** when
+The **Broadcast** area carries the broadcast button. It shows **OFFLINE** when
 OBS is not streaming and turns into **● LIVE HH:MM:SS** (with the running
 broadcast time) once on air; while OBS is reconnecting it reads **RECONNECTING…**.
 Starting the stream is one click; **stopping asks for confirmation** (ending a live
@@ -94,8 +184,8 @@ panel cannot reach OBS the button shows **STREAM ?**.
 
 The strip at the top shows what is on air, the race timer, and one pill per
 feed with its stint and state: `A S3 · LIVE` (green: serving), `B S4 · CONN`
-(amber: still connecting), `IDLE`, or `STOPPED`. The FEEDS bus adds a health
-line per feed, e.g. `A · serving stint 3 (since 1:32:08)`. When a feed has
+(amber: still connecting), `IDLE`, or `STOPPED`. The FEEDS bus (Troubleshoot) adds a
+health line per feed, e.g. `A · serving stint 3 (since 1:32:08)`. When a feed has
 been connecting for more than ~30 seconds the line turns amber and warns
 `stream may not be live yet`: usually the streamer simply hasn't started;
 the exact error from the producer's machine is appended when there is one.
@@ -151,13 +241,26 @@ while the condition holds and disappear on their own when it is resolved:
 | Banner | Meaning | Who acts |
 |---|---|---|
 | **RELAY UNREACHABLE** (red) | the panel cannot reach the producer's relay: buttons in FEEDS/TIMER will not work | tell the producer (`racecast status` on their side names the problem) |
-| **SHEET SYNC FAILED** (red) | a write to the shared sheet did not go through | tell the producer; re-try the change once the banner clears |
+| **SHEET SYNC FAILED** (red) | the sheet webhook's Apps Script is outdated, or a HUD field / team write did not reach the sheet (that value falls back to the sheet after 60 s). A Schedule, Qualifying or POV save never raises it: such a save is held in the relay instead (see [Schedule section](#director-panel-schedule-section)). The relay checks the webhook every 30 s and clears the banner as soon as it answers again. | re-try the HUD change once the banner is gone; if it stays, tell the producer (the relay log names each failed `sheet push` and logs `sheet sync recovered` when it clears) |
 | **TIMER SHEET SYNC FAILED** (red) | the race timer's state is not reaching the sheet, a producer handover would not pick up the correct remaining time | tell the producer; details in [Race Timer](Race-Timer) |
 | **COOKIES N H OLD** (amber) | the producer's YouTube cookies are stale, the **next handover may fail** | tell the producer: `racecast cookies firefox` on the producer machine |
 
 One-off action failures (a button press that didn't take) show as short
-toasts in the top-right corner and are also logged in the log box at the
-bottom.
+toasts in the top-right corner and are also logged in the log box below the
+workspace area.
+
+### Keyboard shortcuts
+
+The panel has shortcuts for **NEXT** (`N`) and the scene macros on the PGM bus (`1` to
+`9`, in the order of the keys). They are **off** until you press **KEYS OFF** in the
+header; the button then reads **KEYS ON**, and each key shows its number. The setting
+is kept per browser.
+
+Every shortcut needs two presses of the same key within 1.5 seconds. The first press
+only outlines the key and the header reads, for example, **PRESS N AGAIN**. The second
+press acts. Any other key, or waiting, cancels it. No shortcut acts while you type in a
+text field, and keys combined with Ctrl, Alt or Cmd are ignored. RED FLAG and the
+graphics have no shortcut, and in solo the tenth macro (`CAPTURE`) has none.
 
 ### Guarded buttons
 
@@ -186,8 +289,8 @@ takes until you change it (a page reload resets it to the default, Fade).
 | **Stinger** | Plays the Stinger transition configured in OBS; falls back to a cut if no Stinger is configured, with a note in the log |
 
 The transition applies to **scene switches** only: buttons on the **PGM** and
-**SCN·VIS** busses and the scene-switch step inside macros. It does **not**
-apply to **source toggles** (show/hide on the GFX, FLAG GFX, or SCN·VIS rows),
+**Raw scenes** busses and the scene-switch step inside macros. It does **not**
+apply to **source toggles** (show/hide on the GFX, FLAG GFX, or Overlays rows),
 an OBS-WebSocket limitation.
 
 **Cut and Fade always work.** Stinger requires the producer to have a Stinger
@@ -213,8 +316,7 @@ either way: they never need the webhook.) See [Sheet-Webhook](Sheet-Webhook).
 
 ## Director panel: Schedule section
 
-Below the main rows the panel has one collapsible, **mode-aware Schedule**
-section. Its header carries a mode chip (**RACE** / **QUALIFYING**) and a single
+The **Schedule** area holds one **mode-aware Schedule** section. Its header carries a mode chip (**RACE** / **QUALIFYING**) and a single
 switch button (**switch → QUALIFYING** / **switch → RACE**): see
 [Qualifying](#director-panel-qualifying). The body follows the mode: in **race**
 mode it shows the Schedule tab entries (one per stint: **Streamer** + **Stint**
@@ -232,6 +334,21 @@ automatically**. A new stream URL takes effect at the next **RELOAD A/B** /
 **NEXT** for that feed (POV: **POV RELOAD**). Editing the Schedule tab in the
 sheet directly has the same effect and is the fallback when you don't have the
 panel open.
+
+**SAVE answers at once.** The relay uses the saved value immediately (RELOAD,
+NEXT and the mode switch pick it up) and writes it to the sheet in the
+background, so a slow Google Sheet never blocks the panel:
+
+| Row shows | Meaning |
+|---|---|
+| **SYNCING…** (amber button) | the relay is writing the value to the sheet |
+| **SAVED ✓** | the sheet has the value |
+| **IN RELAY** (amber badge) + **SYNC NOW** | the sheet has not got the value yet; the relay keeps using it and retries automatically whenever the webhook answers again. **SYNC NOW** retries at once; the badge's tooltip shows the last error |
+
+The **HUD** line counts rows that are still **IN RELAY**. Such a value exists
+only in this relay: a producer taking over on another machine reads the sheet,
+so the counter shows whether the sheet is complete. A relay restart drops values
+that were still **IN RELAY**: check the counter before restarting the relay.
 
 **Handover auto-fills the HUD.** When a stint goes on air via **NEXT** (or a
 **FEEDS → STINT** takeover), the relay sets the HUD's **Streamer** and **Stint
@@ -348,9 +465,9 @@ Scenes, feeds and per-feed quality: the live production controls.
 
 | Row | Buttons |
 |-----|---------|
-| **Combos** | `STINT A`, `STINT B`, `SPLIT`, `INTERVIEW`, `STANDBY`, `INTRO`, `OUTRO`, `TRAILER`, `INTERMISSION`, `RED FLAG`, one press sets a whole look (the scene **and** the right feeds and audio). `SPLIT` shows both feeds side by side, keeps the **on-air** feed's commentator audible and mutes the other feed and Discord. The button names no feed itself: the relay reads which feed is on air and sets the Splitscreen's visibility and audio in one call (`/obs/split`), so this holds whether A or B is live. It also sets **Race Control → *Driver Swaps***; `STINT A` / `STINT B` also end with one relay call (`/obs/stint/A` or `/B`): it shows the picked feed, keeps its audio live and mutes the rest, and on a [local stint](Relay-Mode#local-capture-stint) it opens the producer's commentary mic only when the picked feed is the local one. The Director Panel's STINT A/B make the same call. `STINT A` / `STINT B` **clear Race Control** on the way back, unconditionally, whatever it currently shows, as does the `Feeds Next` handover when it cuts the program back to **Stint**. `INTRO` / `OUTRO` / `TRAILER` cut to the looping intro/outro/trailer clip (with its own audio) and mute the live feeds; they light while on air. `INTERMISSION` cuts to the **Intermission** scene (the full-screen background graphic, looping music track, and read-only broadcast-chat panel), a pure scene switch that leaves the audio mixer untouched (the feeds aren't in this scene, so their audio stops on its own; nothing to un-mute on the way back); when to use it is up to the team. `RED FLAG` is a toggle: first press shows the Standby Cover in the Stint scene **and** sets Race Control to *Red Flag - Race Suspended*; second press hides the cover and clears Race Control. It lights red while the cover is up |
+| **Combos** | `STINT A`, `STINT B`, `SPLIT`, `INTERVIEW`, `STANDBY`, `INTRO`, `OUTRO`, `TRAILER`, `INTERMISSION`, `RED FLAG`, one press sets a whole look (the scene **and** the right feeds and audio). `SPLIT` shows both feeds side by side, keeps the **on-air** feed's commentator audible and mutes the other feed and Discord. The button names no feed itself: the relay reads which feed is on air and sets the Splitscreen's visibility and audio in one call (`/obs/split`), so this holds whether A or B is live. It also sets **Race Control → *Driver Swaps***; `STINT A` / `STINT B` also end with one relay call (`/obs/stint/A` or `/B`): it shows the picked feed, keeps its audio live and mutes the rest, and on a [local stint](Relay-Mode#local-capture-stint) it opens the producer's commentary mic only when the picked feed is the local one. The Director Panel's STINT A/B make the same call. `STINT A` / `STINT B` **clear Race Control** on the way back, unconditionally, whatever it currently shows, as does the `Feeds Next` handover when it cuts the program back to **Stint**. `INTRO` / `OUTRO` / `TRAILER` cut to the looping intro/outro/trailer clip (with its own audio) and mute the live feeds; they light while on air. `INTERMISSION` cuts to the **Intermission** scene (the full-screen background graphic, looping music track, and read-only broadcast-chat panel; in the solo POV collection also the driver's webcam), a pure scene switch that leaves the audio mixer untouched (the feeds aren't in this scene, so their audio stops on its own; nothing to un-mute on the way back); when to use it is up to the team. `RED FLAG` is a toggle: first press shows the Standby Cover in the Stint scene (Program in solo) **and** sets Race Control to *Red Flag - Race Suspended*; second press hides the cover and clears Race Control. It lights red while the cover is up |
 | **Scenes + relay** | `Stint Scene`, `Split Scene`, `Interview Scene`, `Standby Scene`, `Feeds Next` (the handover), `Feeds Reload` |
-| **Feeds & reloads** | `Feed A Toggle`, `Feed B Toggle`, `POV Toggle`, `Feed A Reload` (reconnect only Feed A → `/reload/A`), `Feed B Reload` (→ `/reload/B`), `POV Reload`, `POV Stop` |
+| **Feeds & reloads** | `Feed A Toggle`, `Feed B Toggle`, `POV Toggle`, `Telemetry Toggle` (solo POV: shows or hides the HUD's GT7 telemetry block → `/telemetry/toggle`; the button does not light, the panel's `TELEMETRY` key shows the state), `Feed A Reload` (reconnect only Feed A → `/reload/A`), `Feed B Reload` (→ `/reload/B`), `POV Reload`, `POV Stop` |
 | **Feed quality** | `FEED A ROBUST` / `FEED A AUTO`, `FEED B ROBUST` / `FEED B AUTO`: a per-feed **quality profile** for a struggling source: **ROBUST** drops that feed to a sustainable 720p; **AUTO** releases it back to the managed default (full quality, with the relay's automatic step-down re-armed). The sub-720p **Emergency** profile and the per-feed **Preview** stay Director-Panel-only, the deck keeps the two most-used switches. The same control lives on the panel's **Feeds** card |
 
 ![Companion page 1, show control: combos, scene switches, feeds & reloads, and the per-feed ROBUST / AUTO quality switches](images/companion-page1-show-control.png)
@@ -384,10 +501,10 @@ stay dark and light up while their graphic is on air.
 | Row | Buttons |
 |-----|---------|
 | **Flag** | `FLAG GREEN`, `FLAG YELLOW`, `SAFETY CAR`, `FCY` (Full Course Yellow), `RED FLAG`, `CLEAR FLAG`, each sets (or clears) the colour-coded **race-condition flag** HUD element (`/setup/set/flag/<state>`, `CLEAR FLAG` → `/setup/clear/flag`). The flag's vocabulary comes from the sheet's Configuration **Flag** column; these buttons cover the canonical states |
-| **Flag Gfx** | `GFX GREEN`, `GFX YELLOW`, `GFX SC`, `GFX VSC`, `GFX RED`, `GFX CLEAR`: toggles a full-screen flag-status **graphic overlay** in the Stint and Splitscreen scenes (`/obs/flag/set/<key>`, `GFX CLEAR` → `/obs/flag/clear`). Exactly one is active at a time; pressing a new one hides the previous. These are the *graphic* alternative to the Flag row above, the two controls are independent |
+| **Flag Gfx** | `GFX GREEN`, `GFX YELLOW`, `GFX SC`, `GFX VSC`, `GFX RED`, `GFX CLEAR`: toggles a full-screen flag-status **graphic overlay** in the Stint and Splitscreen scenes, or in Program in solo (`/obs/flag/set/<key>`, `GFX CLEAR` → `/obs/flag/clear`). Exactly one is active at a time; pressing a new one hides the previous. These are the *graphic* alternative to the Flag row above, the two controls are independent |
 | **Info + grid** | `Weekend Info`, `Race Info`, `Next Event`: pre-race full-screen Stint graphics, each an independent toggle like Standings, plus `Starting Grid`, the full starting-grid board |
-| **Graphics & weather** | `Standings`, `Schedule`, `Race Results`, `Quali Results`, `Standby Toggle` (incident cover: see [The race](#through-the-broadcast-scene--hud-cues)), `Weather Race (1) Toggle`, `Weather Race (2) Toggle`, `Weather Quali Toggle`, the three weather buttons are full-screen Stint overlays, each an independent toggle like Standings/Results |
-| **Grid rows** | `Grid R1`…`Grid R8`: reveal individual starting-grid rows over the `Starting Grid` board, each an independent toggle. Each row's PNG paints only its own line, so they layer cleanly in any order |
+| **Graphics & weather** | `Standings`, `Schedule`, `Race Results`, `Quali Results`, `Standby Toggle` (incident cover: see [The race](#through-the-broadcast-scene--hud-cues)), `Weather Race (1) Toggle`, `Weather Race (2) Toggle`, `Weather Quali Toggle`, the three weather buttons are full-screen Stint overlays, each an independent toggle like Standings/Results. Every button in this row and the next two goes through the relay (`/obs/graphic/toggle/<source>`), which picks the Stint scene, or Program in solo |
+| **Grid rows** | `Grid R1`…`Grid R8`: one full-screen graphic per starting-grid row, each an independent toggle. Each shows the two cars of its row on its own; the `Starting Grid` board shows the whole field |
 
 > The **Flag** row (text chip) is a **separate** element from the page-1 `RED FLAG` combo (which drives the
 > Race Control banner + the Standby cover). The race-condition flag text chip is shown
@@ -395,9 +512,10 @@ stay dark and light up while their graphic is on air.
 > handovers** until you clear it. Same text control is on the panel's **FLAG** dropdown.
 >
 > The **Flag Gfx** row drives relay-mediated OBS source visibility (`/obs/flag/*`) and
-> requires the five optional `Flag …` PNGs from the Sheet **Assets** tab
-> (see [Sheet template](Sheet-Template#assets-tab)). A missing PNG is non-fatal. OBS
-> shows nothing for that state. The panel's **Flag Gfx** row is the equivalent control.
+> requires the optional `Flag …` PNGs from the Sheet **Assets** tab
+> (see [Sheet template](Sheet-Template#assets-tab)). A flag whose PNG the Sheet does not
+> link answers an error and OBS stays unchanged. The panel's **Flag Gfx** row is the
+> equivalent control; it shows only the linked flags, Checkered included.
 
 ![Companion page 3, flags & graphics: the race-condition flag and flag-graphic rows, the pre-race info and starting-grid toggles, the standings/results/weather overlays, and the per-row grid reveals](images/companion-page3-flags-graphics.png)
 
@@ -406,8 +524,8 @@ How the board is imported and built: [Companion](Companion).
 ## Through the broadcast (scene + HUD cues)
 
 The steps below name the Companion buttons; the panel has the same controls,
-the combos sit on the **PGM** bus and **Feeds Next** is **NEXT** in the FEEDS
-bus.
+the combos sit on the **PGM** bus and **Feeds Next** is **NEXT** in the live
+column.
 
 As director you drive two things: the **scenes** (Companion or panel) and
 three **HUD fields**: **Stint**, **Session**, and **Race Control**, from the
@@ -426,7 +544,7 @@ or clear it to show nothing. The whole run, in order:
 
 **Formation lap**, the race always begins with a manual formation lap.
 - HUD: **Race Control → Formation Lap**. Set it **after** the cut: the combos write
-  Race Control too (**SPLIT** stamps *Driver Swaps*, **STINT A/B** and the **Feeds Next**
+  Race Control too (**SPLIT** stamps *Driver Swaps*, **STINT** and the **Feeds Next**
   handover clear it), so a combo or handover afterwards would wipe the *Formation Lap*
   message.
 - As the formation lap starts: **Stint → Stint 1**, **Session → Race**.
@@ -493,19 +611,22 @@ below).
 
 Per swap:
 
-1. **Enter the next link early**: ~20–30 min ahead, from the panel's **URLs**
-   section (or the sheet's Schedule tab as a fallback). It just sits there; nothing
+1. **Enter the next link early**: ~20–30 min ahead, from the panel's **Schedule**
+   area (or the sheet's Schedule tab as a fallback). It just sits there; nothing
    pulls yet.
-2. **Arm the incoming (off-air) feed** a few minutes before the swap: press **ARM A**
-   or **ARM B** (FEEDS bus). The relay resolves and pulls it, a cold start of
-   ~10–30 s, like POV Reload. Wait until the FEEDS health line shows that feed
-   **serving**: that is your "ready to cut" signal. (Arming onto a stream the other
+2. **Arm the incoming (off-air) feed** a few minutes before the swap: press **ARM**
+   in the panel's live column (it reads `ARM → STINT 4 (FEED B)` and always targets
+   the off-air feed), or **ARM A** / **ARM B** on the Companion deck. The relay
+   resolves and pulls it, a cold start of ~10–30 s, like POV Reload. The key turns
+   amber while the feed starts and green once it is **serving**, and **NEXT** turns
+   green with it: that is your "ready to cut" signal. (Arming onto a stream the other
    feed already pulls is refused, so a same-URL back-to-back can never double-pull.)
 3. **Cut to Splitscreen** with the **SPLIT** combo (covers the handover window; also
    sets **Race Control → Driver Swaps** for you).
 4. **Press NEXT once.** The relay hands over to the armed feed, shows the new
    commentator in the **Stint** scene, switches the audio, cuts the program to
-   **Stint**, sets the HUD **Stint** / **Streamer** from the on-air Schedule row,
+   **Stint** (from the panel with the transition armed in the live column; the
+   Companion's **Feeds Next** cuts hard), sets the HUD **Stint** / **Streamer** from the on-air Schedule row,
    clears Race Control: and **stops the outgoing feed's pull**. You do not pick Feed
    A or Feed B; correct the HUD from the panel's **HUD** bus if needed.
 
@@ -523,11 +644,13 @@ The current program stays on air; arm the feed and press **NEXT** again.
 > auto-pull: but it is **not** the recommended path; the standard everywhere is to arm.)
 
 The relay also handles the audio (it mutes the off-air feed, unmutes the on-air one).
-**STINT A / STINT B**, **MUTE A / MUTE B** and **Feed A/B Toggle** are a
+The Companion's **STINT A / STINT B**, **MUTE A / MUTE B** and **Feed A/B Toggle** are a
 **break-glass fallback**: if the panel shows **OBS NOT REACHABLE** (the relay
 cannot reach OBS on the producer machine), NEXT can't auto-cut, then use
 **STINT A / STINT B** (and, if needed, the manual FEED/MUTE buttons) to cut by
-hand; `/status` shows which feed is live. The Companion STINT buttons switch the feeds and
+hand; `/status` shows which feed is live. The panel cannot help here, because all its
+OBS control goes through the relay; its emergency feed switch in Troubleshoot is for the
+case where OBS is reachable but NEXT cannot hand over. The Companion STINT buttons switch the feeds and
 their audio directly in OBS before they ask the relay, so they still work here; only the
 producer's commentary mic of a local stint is left as it was, because only the relay
 switches it.
