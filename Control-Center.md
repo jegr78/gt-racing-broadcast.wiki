@@ -29,8 +29,14 @@ side and share the `runtime/` folder next to them.
   stop the relay, Companion, or streams: those are independent and keep running.
 - **Port busy?** Set `RACECAST_UI_PORT` in `.env` to a free port and relaunch.
 
-> **CLI alternative:** `racecast ui` runs the same server in a terminal (add
-> `--no-browser` to skip opening a tab). `racecast ui` and `racecast-ui` are interchangeable.
+> **CLI alternative:** `racecast telemetry export <name>` writes samples/laps CSV with a current
+> `context.json` snapshot, excluding drafts/history. `--diagnostics` adds `diagnostics.csv`.
+> Existing `samples.csv` columns remain at the start; confirmed channels and `__state` columns follow.
+> `channels.json` documents schema version, units, offsets, sentinels and compatibility columns.
+> Missing, unset and nonfinite values have blank numerical cells and distinct state values; genuine zero remains zero.
+> The historical `throttle_input_pct` and `brake_input_pct` names remain for compatibility, with their disputed
+> driver/filter interpretation documented. Neither represents a newly verified driver-input sensor.
+> `racecast telemetry index` builds the missing lap caches ahead of time.
 
 ## Security: keep it local
 
@@ -184,6 +190,10 @@ Machine-wide (not league) configuration:
   **commentary mic**, then **Save** (writes `RACECAST_CAPTURE`, `RACECAST_MIC` and
   `RACECAST_MIC_NAME`). A solo profile adds the webcam; a solo commentary profile also
   the tyres/fuel capture, a solo POV profile the GT7 PlayStation IP.
+- **GT7 data** shows when the car and track data were last checked and how many cars and
+  layouts it knows. **Update now** fetches the latest copy in the background (the row says
+  "updating…" until it ends, a failed file opens a message); a running relay uses it
+  within a minute.
 
 > **CLI alternative:** edit `.env` in any text editor; `racecast cookies <browser>`;
 > `racecast device-scan`.
@@ -236,13 +246,203 @@ activity, incidents and quality metrics: generated from the relay's health histo
 The artifact is a **self-contained HTML file** (all assets inline) that opens in any
 browser without a server.
 
-Click **Generate** to build the report. The preview panel shows a formatted text
-summary. **Download .html** saves the file to your machine; **Send to Discord** posts
-the HTML file as an attachment to the league's Discord webhook channel. Discord shows
-it as a downloadable attachment that recipients open in a browser.
+Click **Generate** to build the report. It runs `racecast report` as a background job;
+for a solo POV profile that also indexes the GT7 recordings in the report window, about
+16 s per 3 h of recording not yet indexed. The preview panel then shows the report.
+**Download .html** saves the file to your machine; **Send to Discord** posts the HTML
+file as an attachment to the league's Discord webhook channel. Discord shows it as a
+downloadable attachment that recipients open in a browser.
 
 > **CLI alternative:** `racecast report` (generate into `runtime/<profile>/reports/`),
 > `racecast report send [FILE]` (send the newest or a given file to Discord).
+
+### Telemetry
+
+![Control Center: Telemetry lap comparison](images/cc-telemetry.png)
+
+![Telemetry context editor](images/cc-context.png)
+
+Solo POV profiles only. The view reads the profile's GT7 telemetry recordings
+(`runtime/<profile>/telemetry-recordings/`, see [Relay mode](Relay-Mode)) and needs no
+running relay.
+
+- **Summary.** Above the comparison, the figures of the post-event report for the picked
+  recording, one block per track and car: best lap, theoretical best, consistency
+  (standard deviation of the counted lap times), fuel per lap, counted laps, the average
+  tyre temperatures and the lap-time trend in driving order (the best lap green, laps that
+  were not counted grey). Click a dot in the trend to make that lap lap B.
+- **Recordings and laps.** Pick a recording, newest first, to list its laps with time.
+  `ref` marks a lap that was the fastest so far when it was driven (the live HUD delta ran
+  against it), `not counted` a rejected lap with the reason below it. The fastest counted
+  lap is purple, lap A carries an orange bar and lap B a blue one. A lap names its car or
+  track only when it differs from the rest of the recording. The first
+  open shows "Indexing…" while the view runs the index job, the same as `racecast
+  telemetry index`: it replays the recording once and caches the result next to it as
+  `<stem>.laps.json`. Later opens are instant until the recording or the GT7 track data
+  changes. A recording the job cannot read shows the job's reason instead of its laps.
+  The recording the relay is still writing shows as `(recording)` and cannot be picked:
+  it stays out of every comparison, and the view analyses it only after the recording
+  stops.
+- **Delete a recording.** **Delete** on the Recordings card removes the selected
+  recording, its context and context history, CSV export, lap index, recording-owned AI analyses and their input packages after a confirmation, the same as
+  `racecast telemetry delete <name>`. It cannot be undone. The recording the relay is
+  still writing cannot be deleted: stop the recording first. While an AI analysis is
+  active, cancel it or wait before deleting recordings. Shared machine agent settings
+  remain available. Reference snapshots already frozen in another recording's report
+  stay with that report and become stale if their source disappears.
+
+  ![Recording deletion also removes its AI analyses and input packages](images/cc-telemetry-delete.png)
+
+- **Context & notes.** Add race settings, per-session confirmations, stints, fuel maps,
+  intentional shortshifting and notes before, during or after capture. The context editor
+  can select an active recording even while its lap analysis is unavailable. Recording
+  notes apply to the whole file; session and lap notes keep their own scope. Hover a chart
+  before opening the editor to attach that position to a note for the selected lap.
+  Valid edits save automatically; unfinished numeric inputs remain drafts. Concurrent
+  edits report a conflict and retain your local draft. Earlier whole-context revisions
+  can be restored as a new revision. Measurements and raw capture bytes remain unchanged.
+- **Prepare next recording and templates.** Preparation attaches once to the next capture.
+  Templates copy settings into the selected session as an unconfirmed proposal; changing
+  a template does not change existing recordings. Copying another session also requires
+  fresh confirmation and does not carry over its stint boundaries. Missing values remain
+  unknown. Templates and preparation belong to the profile.
+- **Stint service and comparison.** Enter the lap and optional recording time at which
+  service occurred. Temperature resets, refuelling and standstill produce proposed times,
+  never confirmed tyre compounds. A pit lap can contain both RM and RH. Each confirmed
+  tyre change has a configurable number of complete warmup laps (including zero).
+  Each lap shows its measured starting fuel load and the number of lap boundaries since
+  the declared initial stint or last confirmed tyre change. This tyre-age proxy includes
+  a partial service lap and does not establish prior wear at capture start or a wear percentage.
+  It does not assume equal conditions. Default
+  comparisons exclude contextual first, pit and warmup laps, mixed known fuel strategies within a lap, different confirmed
+  compounds and known differences in race settings or fuel strategy. **Compare other
+  conditions / roles** explicitly broadens the pool; numerical quality checks still apply.
+  Unknown context remains inspectable and is labelled unconfirmed. Reports group known
+  compounds, conditions and strategies separately.
+- **Capture and pace.** Every recorded segment remains selectable, including the
+  partial segment before the first lap and the unfinished segment after the last lap.
+  An unfinished segment shows captured seconds, not an invented completed lap time.
+  Capture completeness, distance-trace coverage and pace eligibility are separate.
+  Both `reference` and `counted` admit a regular lap; **best so far** marks a historical
+  live reference, not a stronger data-quality verdict. Pit laps show all detected
+  reasons. **After inferred service; tyres unconfirmed** identifies the next lap without
+  claiming a confirmed tyre change or warmup period.
+- **Lap clock.** Complete pace traces include the closing boundary sample. Their entire
+  receiver-clock interval is normalized to the matched GT7 lap duration, beginning at
+  zero and ending at that duration. This prevents a backwards final sector when receiver
+  timing differs from GT7. Raw packet times and GT7 lap times are preserved; this is a
+  reconciled comparison clock, not a claim that every network arrival was a simulation tick.
+- **Lap A and lap B.** Lap B is the lap you click. Lap A starts as the fastest counted
+  lap other than B with the same track and car across all recordings of the profile.
+  Both pickers list every comparable counted lap; B also shows the clicked lap when it
+  is not counted. When B has no such partner, lap A
+  reads "no other lap to compare" and the charts show B alone. Laps on an unknown track
+  compare only within their GT7 session. When other recordings have no cached laps yet,
+  for example after a Set track, the view runs the index job first ("Indexing
+  N recordings…"). No request rebuilds the full recording index: loading a lap or
+  setting a track on a recording without cached laps also waits for that job.
+- **Charts.** Speed, throttle, brake, steering, gear and the delta of B against A over
+  lap distance, each with its value range on the left. Below zero B is ahead, above zero
+  behind; the delta panel ends with the final gap. Hover to read both laps at one point;
+  the map shows where that point is.
+- **All channels & time detail.** Open this section and select up to eight values,
+  including constants, clutch/gearbox data and simulator flags. Distance is the default
+  comparison axis. A time window spans at most 30 seconds and reads each retained
+  original packet, preserving short cuts and stationary service events. Time windows
+  use receiver-clock seconds from the recorded lap boundary; distance views retain
+  the indexed lap's clock and common reference geometry. Partial and rejected laps
+  retain their receiver-clock label. Missing timing coverage stays unavailable.
+  Select **Load window** after changing the channels or bounds. Each chart reports
+  units, source offset, packet/derived provenance, constant values and counts of
+  available, missing, unset and nonfinite values. Flags and discrete values use steps.
+- **Raw diagnostics.** The separate checkbox offers uncertain fields and flag meanings.
+  Hover shows the native interpretation and original bytes at the cursor. These values
+  have no claimed physical units or validated sensor meaning. Quaternion components
+  are dimensionless; RPM display-alert thresholds are separate from a confirmed rev limit.
+  GT7 may report constant simulation values, including temperatures; a constant value
+  does not establish a changing real sensor measurement.
+
+![Control Center: telemetry channels](images/cc-telemetry-channels.png)
+
+- **Vehicle shift references & observed upshifts.** The selected lap's GT7 car ID resolves
+  a local reference. **Update external reference for this car** explicitly downloads
+  source curves, ratios and revbar data into machine-local runtime. Ordinary lookup is
+  offline and an update failure preserves the previous cache. Unsupported or malformed
+  data show unavailable components. External curves and code are not bundled.
+- **Acceleration reference.** The independent piecewise-linear calculation compares
+  normalized power before and after the adjacent ratio change at equal road speed.
+  It assumes full throttle, sufficient grip and instantaneous shifts. Decoded gearbox
+  ratios take precedence over stock source ratios. A range-capped target is partial,
+  not a confirmed rev limit. Matching ratios do not confirm the power shape for an event.
+  Power and torque are each independently normalized to a maximum of 100, not physical
+  HP, kW or Nm. The curve endpoint, display alerts, source revbar and separately
+  confirmed rev limit have distinct labels. Source commit, SHA-256, fetch date and
+  calculation method remain available; the source supplies no per-curve measurement
+  date, GT7 revision or fuel-consumption map.
+- **Recorded phases.** The table uses original time packets. It infers pre-cut RPM
+  from stable drive/cut samples and post RPM from the engaged new-gear bracket.
+  The last old-gear packet can already be cut. Capture gaps, skipped gears and neutral
+  bridges retain explicit missing/ambiguous phases. Comparisons are for observed
+  upshifts; early shifts can be intentional for fuel saving, traction or cornering.
+  Acceleration and manually entered stint economy targets have separate neutral RPM
+  deviations. A power lookup does not establish an optimum fuel-saving target.
+- **Manual event table.** Add an event-specific acceleration table in **Context & notes**,
+  or copy locally calculated targets into an unconfirmed event table. Record vehicle,
+  intended configuration and provenance, then confirm session and table applicability
+  separately. Templates retain the reference while requiring new session confirmation.
+  Updates never replace these manual values. Confirming a table does not confirm a
+  separately displayed external curve. Reports and CSV exports freeze reference values,
+  provenance and phase observations; later updates do not rewrite saved outputs.
+
+![Control Center: shift references and observations](images/cc-telemetry-shifts.png)
+
+The illustration uses authored synthetic reference values; no external curve is bundled.
+
+- **Track map and mini-sectors.** Lap A is the thin line; lap B is split into 200 m
+  mini-sectors, green where B is faster and red where it is slower (the legend under the
+  map). The table lists every mini-sector with its distance, the times of A and B, the gap
+  and the best time of any comparable lap (purple where B set it); its last row
+  adds a diagnostic mini-sector sum. When the comparable laps
+  end at different lengths, as on an unknown track, the last mini-sector's best and the
+  diagnostic sum show `—`, the same rule as the post-event report.
+- **Corners and larger sectors.** Reviewed markers have stable identities and show
+  turn numbers on the map. Grand Valley uses the publisher's 19 numbered corners;
+  the catalogue's count of 18 stays visible as a different source. Its supplied three
+  coaching sections are reviewed divisions, not verified GT7 timing splits. Other
+  layouts offer visibly unreviewed geometry proposals. Nominal track length and
+  reference-line distance are separate measurements.
+- **Edit track markers.** Open the map editor to edit turn number, name, direction
+  and entry/anchor/exit world coordinates, or click the map to move the selected
+  anchor. Add corners, connected combinations and named sector variants with any
+  supported number of boundaries. Changes remain drafts until **Apply shared
+  definition**. Definitions are shared across profiles on this machine; overrides
+  remain separate from the supplied base. A stale edit requires reloading.
+- **Sector definition.** Select a named division for this session. Verified reviewed
+  game splits take precedence by default when available; an explicit choice is kept.
+  Larger-sector bests show their source recording, session, lap and compound. A
+  confirmed ideal composition requires complete eligible timing, reviewed boundaries
+  and confirmed comparable conditions. Missing context or provisional divisions show
+  an unconfirmed sum. Entry speed across sector boundaries can prevent achieving the
+  composed time in one lap. Reports and exports retain the definition/version used;
+  later edits do not move spatial notes or rewrite saved outputs.
+
+![Control Center: shared track marker editor](images/cc-track-editor.png)
+- **Set track.** When racecast does not recognise the layout of a recording, or two
+  layouts fit, pick it from the list. racecast assigns the recording to that layout. For
+  a layout with a downloaded racing line, or the reverse of one, that is all. For any
+  other layout racecast also learns the line from the recording's longest counted lap,
+  so later recordings on it are recognised. A downloaded racing line always takes
+  precedence over a learned one. The note under the button says which of the two
+  happened.
+
+The racing lines are not part of the package. Until racecast has downloaded them
+(`racecast gt7-data update`, or the first relay start with telemetry), it recognises
+only layouts learned with Set track, and every other recording starts as track unknown.
+
+> **CLI alternative:** `racecast telemetry export <name>` writes laps/channels CSV,
+> `sectors.csv`, and current `context.json` and `track-definitions.json` snapshots
+> excluding drafts and revision history;
+> `racecast telemetry index` builds the missing lap caches ahead of time.
 
 ### Help & Docs
 
