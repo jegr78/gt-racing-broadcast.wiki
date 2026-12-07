@@ -61,7 +61,18 @@ and tiles for Preflight / Assets / Cookies readiness. **Start event** brings the
 station up (optional stint number for a mid-event takeover); **Stop event** winds
 the `racecast` services down. The sidebar also shows the **active league profile**
 (click it to jump to the Profile view). From here you also open the Director panel
-and copy the director / Web Buttons links.
+and copy the director / Web Buttons links. Under the event title, **Track layout** picks
+the event's GT7 layout for the telemetry (see [Telemetry](Telemetry)); a layout marked
+"no line" has no downloaded racing line and shows a warning. **Driver invite** shows the
+link drivers open to send their telemetry ([driver guide](Driver-Telemetry)): **Start
+event** creates it or keeps it for a
+[continued event](Driver-Telemetry#new-event-or-continued-event), **Stop event** ends
+it, **Copy** copies it and **New link** replaces it, after which every driver registers again.
+**Driver race** sets how the telemetry race order starts and finishes: **Formation
+lap** (distance starts on lap 2), and **Finish after laps** with the lap count or
+**Timed**, where Race Control or the director triggers Final lap
+([race order and gaps](Driver-Telemetry#race-order-and-gaps)), and the league's
+**Red flag** restart rule, saved in the profile. Same as `racecast event race`.
 
 #### System
 
@@ -73,7 +84,9 @@ throughput is informational and carries no color. The card updates whenever the 
 Center is open, whether or not the relay is running, the machine-resource history charts
 in the [Health Monitor](Health-Monitor), by contrast, are recorded by the relay.
 
-> **CLI alternative:** `racecast status`, `racecast event start [--stint N]`, `racecast event stop`.
+> **CLI alternative:** `racecast status`, `racecast event start [--stint N]`, `racecast event stop`,
+> `racecast event track [ID|--clear|--list]`, `racecast event invite [--new]`,
+> `racecast event review [make|folder]`.
 
 ### Profile
 
@@ -93,16 +106,37 @@ Everything that belongs to a **league**, gathered in one view (the model behind 
   are **masked**: click the eye to reveal one. **Open Sheet ↗** opens this league's Google
   Sheet (built from `SHEET_ID`) in a new tab, no need to keep the raw link around. Changes
   apply the next time you (re)start the relay.
+- **League service** *(optional)*: with `LEAGUE_SERVICE_URL` and `LEAGUE_SERVICE_KEY` set,
+  enter the reference the league's own service shows and **Load** the event's races and
+  widgets. The URL may be `http://` or `https://`, the operator's choice; under an
+  `http://` URL the League config editor notes that the key and the standings travel
+  unencrypted, and it saves the URL anyway. See [Configuration](Configuration). **Timing page** puts the league widgets
+  above the [public live timing](Driver-Telemetry#public-live-timing) table, with the
+  timing's delay and independent of the Director's on-air switch (default off). The relay
+  sends each race's result to the service when the race finishes and retries after a failure. The section lists what the
+  service answered per race: its status, message and an **Open ↗** link, with
+  **Refresh** while the status is `pending`. A refusal (for example an unknown race) is
+  final and shows the service's reason; a timeout or server error is retried. **Send result** sends the picked race again
+  and replaces the draft on the service; **Recording** sends the result a race recording
+  keeps, also after the event. Same as `racecast event result send` and
+  `racecast event result refresh`.
+- **Race review folder** *(optional)*: a folder on this machine that gets a copy of every
+  [race review](Driver-Telemetry#race-review), for example in the sync folder of Google
+  Drive for desktop, so the file reaches the stewards without anyone sending it. A
+  missing folder gives a warning and the review stays under `runtime/<profile>/reviews/`.
+  The setting lives in `runtime/<profile>/race-review.json`: a profile export leaves it
+  out and an import never sets it. Empty stops the copy. Same as `racecast event review
+  folder PATH`.
+
+  ![Control Center. Profile view: the Race review folder section](images/cc-profile-race-review.png)
 - **Overlay CSS**: per-profile CSS for the relay-served **HUD** and **Timer** pages
   (`profiles/<active>/overlay/`; see [HUD overlays](HUD-Overlays)). **Save** writes the file;
-  **Apply in OBS** reloads the browser sources (same as `obs refresh`). The first override on
-  a profile that had no `overlay/` yet needs one `racecast relay restart` to activate; later
-  edits apply live.
+  **Apply in OBS** reloads the browser sources (same as `obs refresh`). Edits apply live.
 - **Crew editor**: reads the league Sheet's `Crew` tab
-  (`Name | Commentator | Director | Producer | Race Control | Discord`) via the relay and
+  (`Name | Commentator | Director | Producer | Race Control | Discord | Race Engineer`) via the relay and
   lets the producer set the per-person role flags; changes are written back to the Sheet
-  via the `crew` webhook action. **Race Control** flags a person for the read-only
-  [Race Control](Console) monitoring desk. The Crew tab and the redeployed Apps Script
+  via the `crew` webhook action. **Race Control** flags a person for the
+  [Race Control desk](Console#race-control-desk). The Crew tab and the redeployed Apps Script
   `crew` action are a league Sheet-side coordination item (see [Sheet-Webhook](Sheet-Webhook));
   without them roles degrade gracefully.
 
@@ -148,15 +182,20 @@ apps (OBS, Companion, Tailscale, Discord). Each line is `PASS` / `WARN` / `INFO`
 
 ![Control Center: Relay](images/cc-relay.png)
 
-**Relay** starts / stops / restarts the commentator-feed relay (the normal mode)
+**Relay** starts / stops / restarts the commentator-feed relay (the normal mode;
+**Restart** comes back on the race stint that was on air, or in qualifying mode)
 and shows its live status. It reads its schedule and HUD data from the **active
 profile's** Google Sheet, and applies that profile's overlay CSS; there are no local
 relay knobs: ports and bind mode use safe defaults.
 
+The same view opens the Director panel, HUD and relay status. Crew chat can be
+pulled from another producer or imported/exported as a local JSON file. Health
+history can also be pulled, imported or exported. Transfers use the active profile.
+
 ![Control Center: Static Streams](images/cc-streams.png)
 
 **Static Streams** is the **fallback** for plain public channels when the relay
-mode can't be used. Edit the channel/port list here and start/stop the set.
+mode can't be used. Edit the channel/port list here and start, stop or restart the set.
 
 > **CLI alternative:** `racecast relay start|stop|restart|status|logs`,
 > `racecast streams start|stop`.
@@ -168,6 +207,9 @@ mode can't be used. Edit the channel/port list here and start/stop the set.
 **Apps** installs, launches, quits and shows the status of OBS, Companion,
 Tailscale and Discord. **Tools** does the same for the command-line tools
 (`yt-dlp`, `streamlink`, `ffmpeg`, `deno`), with **Install all** / **Update all**.
+Companion also offers Restart, Web buttons and Admin. On Linux, the installation
+actions use the same job/output workflow as Install all and retain the existing
+installer authorization requirements.
 
 OBS launch waits up to 30 seconds for an existing OBS process to exit. If it is
 still running, or its status cannot be checked, Racecast refuses to start another
@@ -176,6 +218,11 @@ if shutdown is still in progress. It never forces OBS to terminate. The same
 launch check applies to `racecast event start`.
 
 ![Control Center: Tools](images/cc-tools.png)
+
+Tools also provides the OBS benchmark with bounded sample/settle durations, and
+the post-update smoke test. The smoke test asks for the typed
+`CLEAR SCHEDULE <profile>` confirmation before changing the Sheet. It runs through
+the existing job console with the selected profile fixed in its command.
 
 > **CLI alternative:** `racecast install-apps`, `racecast install-tools` (add `--update` to
 > upgrade), `racecast app launch|quit obs|discord|tailscale`.
@@ -190,16 +237,30 @@ Machine-wide (not league) configuration:
   Control Center port, the Windows Companion path). Secret values are **masked**: click
   the eye to reveal one. Comments in the file are preserved. Changes apply the next time
   you (re)start the affected service.
-- **YouTube cookies**: freshness status, re-exported with **Refresh** (pick the browser).
+- **YouTube cookies**: freshness status, re-exported with **Refresh** (pick the browser). Shows **NOT NEEDED** instead of a warning when no feed uses YouTube (a solo profile, or a running relay whose Schedule, Qualifying and POV hold no YouTube source).
 - **Devices**: **Reload** lists the video and audio devices OBS sees; pick the **capture
   card** (what a [local capture stint](Relay-Mode#local-capture-stint) puts on air) and the
   **commentary mic**, then **Save** (writes `RACECAST_CAPTURE`, `RACECAST_MIC` and
   `RACECAST_MIC_NAME`). A solo profile adds the webcam; a solo commentary profile also
-  the tyres/fuel capture, a solo POV profile the GT7 PlayStation IP.
+  the tyres/fuel capture, a solo POV profile the GT7 PlayStation IP and the apps the
+  relay forwards GT7 packets to (**Forward GT7 to**, see
+  [Telemetry](Telemetry#other-telemetry-apps-next-to-the-relay)).
 - **GT7 data** shows when the car and track data were last checked and how many cars and
   layouts it knows. **Update now** fetches the latest copy in the background (the row says
   "updating…" until it ends, a failed file opens a message); a running relay uses it
   within a minute.
+- **Feeds** (endurance profiles): **Feed arming** picks how Feed A and Feed B start their
+  stints, then **Save** (writes `RACECAST_MANUAL_FEED_ARM`, `off` auto, `on` manual).
+  **Auto-arm** (the default) pulls the off-air feed's next stint as soon as its link is in
+  the Schedule, so it runs warm before the handover. **Manual arm** pulls a stint only
+  after the Director presses **ARM**, and **NEXT** stops the outgoing feed, which saves
+  the producer's bandwidth (one commentator stream between handovers instead of two). A value set
+  in the environment wins over the `.env`. The relay reads it when it starts, so restart
+  a running relay to apply it. See [At a driver change](Director#at-a-driver-change).
+  A machine set up before auto-arm became the default keeps manual arm: its `.env` still
+  holds the old template's `RACECAST_MANUAL_FEED_ARM=1` until you switch it here. The
+  select shows the current mode, and a line under it says when the value comes from that
+  older template.
 
 > **CLI alternative:** edit `.env` in any text editor; `racecast cookies <browser>`;
 > `racecast device-scan`.
@@ -225,6 +286,10 @@ so this view is **zero-config**.
   link, **Copy internal link** the tailnet/loopback one, and **Revoke** rotates a single
   person's link (bumps their version), which also invalidates their Discord session, without
   touching anyone else.
+
+The Funnel setup controls inspect prerequisites or, after confirmation, apply
+missing prerequisites. Pull revoked-link versions imports the active profile's
+revocation state from another producer.
 
 Roles per person come from the [Crew editor](#profile) (and the Schedule). Start the relay
 first: links and the secret only exist once it is running.
@@ -262,6 +327,17 @@ downloadable attachment that recipients open in a browser.
 > **CLI alternative:** `racecast report` (generate into `runtime/<profile>/reports/`),
 > `racecast report send [FILE]` (send the newest or a given file to Discord).
 
+**Race reviews** lists every race recording of the active profile, newest first. A
+recording with a review has **Download** and **Make again**, one without has **Make**.
+The [race review](Driver-Telemetry#race-review) is a self-contained HTML file for the
+stewards with the standings over the whole event, the lap times, the disconnects and
+every decision. **Stop event** makes it on its own; **Make** is for an older recording or
+a second copy after a correction. The note under the list names the copy folder the
+Profile view sets.
+
+> **CLI alternative:** `racecast event review` (list), `racecast event review make
+> [RECORDING]`.
+
 ### Telemetry controls
 
 ![Control Center: producer telemetry controls](images/cc-telemetry.png)
@@ -275,6 +351,11 @@ It also retains **Broadcast replay**: select a finalized recording, speed and st
 minute. Replay reaches the streaming HUD, Director and Engineer. Confirm on-air
 replay when prompted; the relay checks fresh OBS state too. **Stop replay** returns
 the consumers to live UDP. Recording continues to capture the original live packets.
+
+![Control Center: live GT7 recording controls](images/cc-telemetry-recording.png)
+
+**Live GT7 recording** starts, stops or queries recording for the active broadcast
+profile. It records live packets independently of Broadcast replay.
 
 Archive import/export/deletion, lap comparisons, context, track/sector edits, vehicle
 references and AI are in the Telemetry workspace. Closing either browser tab leaves

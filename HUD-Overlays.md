@@ -56,7 +56,7 @@ league's CSS at fixed paths:
 
 Each base page links its override **last** in `<head>`, so any rule in the league CSS
 **wins the cascade** over the page's own styles. The CSS is read **per request**, so editor
-saves apply without restarting the relay (with one first-time caveat below).
+saves apply without restarting the relay.
 
 Custom fonts are served at **`/overlay/fonts/<file>`** from `profiles/<name>/overlay/fonts/`.
 Reference them with a normal `@font-face`:
@@ -137,7 +137,24 @@ opens the builder in a larger modal over the Control Center; **Save** writes the
 **Preview ↗** opens the live HUD preview at `/hud/preview` (the real base page with
 live Sheet data over your `Overlay.png` frame).
 
-![Control Center. Overlay Builder modal: drag/resize the HUD slots on a canvas over the Overlay.png frame, style them in the property panel, here the Streamer box with its Auto-fit max/min](images/cc-overlay-builder.png)
+![Overlay Builder with the Webcam selected and aspect-ratio controls beside its dimensions](images/cc-overlay-builder.png)
+
+### Keep proportions while resizing
+
+**Lock aspect ratio** links Width and Height for both the resize handles and the
+numeric fields. It starts enabled for Webcam and Capture frames and disabled for
+other elements. Enabling it keeps the current shape; it does not assume every
+capture is 16:9. The choice is saved separately for each element and scene.
+
+Use **Aspect ratio** to repair a stretched frame with **16:9**, **4:3**, **1:1**,
+or a **Custom ratio** such as `3:2`. A preset retains the width and position and
+adjusts the height. **Keep current ratio** locks the existing shape without
+resizing it. Hold **Shift** while dragging to temporarily switch the lock. After
+a free resize, an enabled lock retains that new shape.
+
+Undo/Redo includes the paired dimensions and lock setting. Grid snapping applies
+to the leading dimension; the other follows the ratio. Save retains the setting;
+**Apply in OBS** uses the resulting dimensions as usual.
 
 ### Splitscreen layouts
 
@@ -238,6 +255,15 @@ machine-wide **font library** (see below); a profile-specific font can also be u
 under **Fonts & advanced CSS**, where **advanced CSS** is a raw escape hatch appended
 verbatim after the generated rules.
 
+### Driver dashboard layout
+
+Choose **Driver dashboard** in the builder's scene selector to place and style the
+[driver dashboard](Driver-Telemetry#on-air-and-in-the-cockpit): the lap and session
+header, the timing tower, the fastest lap row and the track map. It has its own
+`drivers.css` and `layout-drivers.json`; **Apply in OBS** reloads the page.
+
+![Driver dashboard builder with the timing tower selected and its Brand logos toggle](images/cc-drivers-builder.png)
+
 ### Fonts: a machine-wide library
 
 A curated set of broadcast-friendly Google Fonts **ships with every install** and is
@@ -296,6 +322,38 @@ naming convention is **`GT Racing Endurance: <league>`** (set via the profile's
 > This page is generated from `src/docs/wiki/` in the
 > [main repository](https://github.com/jegr78/gt-racing-broadcast): don't edit it
 > here by hand. See [Build & maintenance](Build-and-maintenance).
+
+## League service widgets
+
+With a league service configured (see [Configuration](Configuration)), loading the
+league's event also loads its **widgets**: values the service computes from the live
+race, either a **score** (up to eight labelled values, for example two teams and their
+points) or a **table** (ranked rows with a name and a value). racecast draws both itself
+in the scene's look and shows every text from the service as plain text.
+
+Open **Profile → Overlay Builder → League widgets** and click **Place in this scene** for
+each widget the scene should carry. The canvas shows the widget with the sample values
+the service sent with the event, so the layout works without a running race. Move,
+resize and restyle it like any other slot (position, size, font, colours, border), then
+**Save** and **Apply in OBS**. Each scene keeps its own placement: the HUD, Intermission
+and the Split HUD can show the same widget in different places. The driver dashboard has
+no league widgets.
+
+The widget uses the scene's font. Its colours follow three variables a league sets in
+the overlay CSS (**Fonts & advanced CSS**), for example
+`:root { --league-widget-bg: #0b2545; --league-widget-accent: #f2c14e; }`
+(`--league-widget-text` for the text). Without them it is white on translucent black
+with a green border. A colour you set on the slot itself wins for that scene. A table
+shows as many whole rows as its box holds and ends with a line such as "+11 more"; make
+the box taller to show more rows.
+
+A placed widget stays hidden on air until the Director shows it
+([Director → League service](Director#league-service)). If the league service stops
+listing a widget, the builder keeps it dimmed and marked "no longer listed": its placement
+stays, and it stays hidden on air until the service lists it again. The widget list lives
+in `profiles/<name>/league-widgets.json` and travels with a profile export.
+
+![Overlay builder: the HUD with the league's Match score and Championship table placed, filled with the service's sample values](images/cc-league-widgets.png)
 
 ## Audience counters and goals
 

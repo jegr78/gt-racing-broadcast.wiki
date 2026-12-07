@@ -40,7 +40,10 @@ exists, so those are not real contingencies. The realistic levers are all on you
    your **Standby** scene instead of showing a frozen/black feed, that keeps the stream
    alive and buys time. Hold the previous commentator longer if they are willing.
 5. **Last resort: relay really wedged.** Only if the relay *process* itself is
-   unresponsive: `racecast relay restart`. If it then reports **control port 8088 already
+   unresponsive: `racecast relay restart`. A relay that still answers comes back on the race stint that was on air (in
+   qualifying: in qualifying mode). One that no longer answers resumes them only while an
+   event runs (Start event pressed, Stop event not yet), from the event's record;
+   otherwise it starts at stint 1, and `--stint <N>` sets the stint by hand. With manual arm (General Settings → Feeds) the feeds start stopped until you arm them. If the restart then reports **control port 8088 already
    in use**, run `racecast freeport 8088`, then `racecast relay start`. (Free the feed
    ports separately with `racecast freeport`.)
 
@@ -185,6 +188,9 @@ is worth it.
   their own `@here` outside the health level: an auto-failover to Intermission, a feed
   that keeps dropping and recovering (three times in 5 minutes), and an automatic
   step-down to ROBUST.
+  After the final Part is deliberately ended, health-change pings stop while the
+  report and service teardown finish. The stream-stop announcement remains, without
+  `@here`; a refused stop or an unexpected off-air transition still raises an alert.
 - **The Director Panel** is where the decision is made: the BEHIND LIVE pill, the health
   pill with the next step, the RESET cost, and the feed-health area with **RE-ARM**.
 - **The [Health Monitor](Health-Monitor)** answers what happened afterwards: the backlog

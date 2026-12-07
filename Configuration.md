@@ -97,6 +97,33 @@ TELEMETRY_RECORD=
   air directly in `request` mode too. The director keeps full control either way and can
   change the mode per role live from the panel until the relay restarts. See
   [Console → Graphics](Console#graphics).
+- **`LEAGUE_SERVICE_URL` / `LEAGUE_SERVICE_KEY`** *(optional)*: the league's own
+  management service (for example CTC Manager or CLR) and the key it issued. The URL is
+  `http://` or `https://`, the operator's choice; over `http://` the key travels
+  unencrypted, the answers can be altered on the way, and a system `HTTP_PROXY` sees every
+  request unless the service host is in `NO_PROXY`. The Control Center refuses any other scheme. Treat the key like a password:
+  racecast never shows it in a status or a log, and it travels with `profile export`.
+  In the Control Center's **Profile** view, **League service** takes the reference the
+  service shows on its match or event page and **Load** fetches the event's races and
+  widgets (`racecast event league REF` does the same). `racecast event stop` clears the
+  loaded event. Without these keys nothing changes. While an event is loaded, the relay
+  sends the live race state every two seconds and at once when a position changes, in
+  race and qualifying mode: positions, drivers and teams as the Sheet roster names them,
+  laps, gaps, pit stops and lap times, never fuel, tyres or stream links. The service
+  answers with the widget values the Director can put on air
+  ([HUD overlays](HUD-Overlays#league-service-widgets)). When a race finishes, the relay sends
+  its result to the service: the classification with teams, best laps and pit stops, the
+  fastest lap, and the red flags, corrections and confirmed disconnects. The section shows
+  the service's answer per race; see [Control Center](Control-Center).
+
+  ![Control Center. Profile view: the League service section with a loaded event, its races and widgets, the Timing page switch and the result picker](images/cc-profile-league-service.png)
+
+- **`LEAGUE_WIDGETS_TIMING`** *(optional)*: `1` shows the league service's widgets above
+  the table of the [public live timing](Driver-Telemetry#public-live-timing) page, each
+  value with the timing's delay, whatever the Director has on air. Default off. The
+  Control Center's League service section switches it with **Timing page**, and a
+  running relay picks the change up within seconds.
+
 - **`TELEMETRY_RECORD`** *(optional, solo POV)*: `1` records the GT7 telemetry trace from
   relay start. The Director Panel `REC` key and `racecast telemetry record` toggle it live.
   See [Relay mode](Relay-Mode).
@@ -136,6 +163,13 @@ RACECAST_PROFILE=
   (`racecast ui`); set only when another app already occupies the default `8089`.
 - **`RACECAST_PROFILE`** *(optional)*, the default active league when neither `--profile`
   nor the `runtime/active-profile` pointer applies. Leave unset if you keep one profile.
+- **`RACECAST_COOKIES_BROWSER`** *(optional, default off)*: the browser the relay
+  re-exports the cookie jars from while it runs, e.g. `firefox`. While a Schedule,
+  Qualifying or POV source is on YouTube, `yt-cookies.txt` is refreshed once its export
+  is an hour old; `twitch-cookies.txt` likewise for Twitch sources, if that jar exists.
+  The 12 h "cookies stale" warning then stays away during a long event. Stay logged in
+  to YouTube/Twitch in that browser; a failed export keeps the old jar, logs a warning
+  and is retried an hour later.
 - **`RACECAST_AUTO_FAILOVER`** *(optional, default off)*: when set to `1`, the relay
   automatically switches OBS to the **Intermission** scene if the **on-air** feed stays
   down past the red grace window, so viewers see a clean holding card instead of a frozen
@@ -157,6 +191,12 @@ RACECAST_PROFILE=
   in `RACECAST_MIC`), so voice and picture stay in sync.
 - **`RACECAST_MIC_GAIN_DB`** *(optional)*: the mic's level in that mix relative to the
   game sound, in dB (default `0`, range -20 to +20).
+- **`RACECAST_SIMULATION`** *(optional, default off)*: `1` turns on
+  [simulation mode](Run-an-event#rehearse-in-simulation-mode), a rehearsal against
+  simulated parties, configured with the `RACECAST_SIM_*` variables listed there
+  (`RACECAST_SIM_RELAY_PORT` keeps the rehearsal's relay off 8088). On is
+  `1`, `true`, `yes` or `on`, off is empty, `0`, `false`, `no` or `off`; any other value
+  stops racecast with an error instead of running for real.
 - **`RACECAST_UI_PASSWORD`** *(reserved)*: for the future Control-Center-over-Tailscale
   feature; not read by any current version, leave commented out.
 

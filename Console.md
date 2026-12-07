@@ -1,6 +1,6 @@
 # The Console launcher
 
-> Run the read-only desk? See the visual [Race Control onboarding deck ↗](https://jegr78.github.io/gt-racing-broadcast/race-control.html). All crew decks: the [onboarding decks ↗](https://jegr78.github.io/gt-racing-broadcast/).
+> Run the Race Control desk? See the visual [Race Control onboarding deck ↗](https://jegr78.github.io/gt-racing-broadcast/race-control.html). All crew decks: the [onboarding decks ↗](https://jegr78.github.io/gt-racing-broadcast/).
 
 `/console` is the **single page** every crew member opens. There are no separate URLs per
 surface: one page adapts to the signed-in person's role and shows only the cards they are
@@ -35,6 +35,7 @@ security model.
 | **Race Control** | `/console/race-control` | crew flagged **Race Control**, and every **producer** |
 | **Director Panel** | `/console/panel` | directors: and every **producer** |
 | **Web Buttons** | `/console/buttons` | directors / producers (requires Companion ≥ v4.1.0) |
+| **Race Engineer** | `/console/race-engineer` | crew flagged **Race Engineer**, and every **producer**; it opens once the producer allows it ([below](#race-engineer-access)) |
 | **Health Monitor** | `/console/health-monitor` | any authenticated person |
 
 A **producer oversees the whole event**, so the **Producer** crew flag automatically
@@ -49,12 +50,15 @@ the Companion Web Buttons board at `:8000/tablet` respectively, but reached thro
 the role-gated `/console` mirror, with API calls transparently routed to the correct
 endpoints.
 
-### Race Control (read-only monitoring desk)
+### Race Control desk
 
-**Race Control** is a monitoring desk: a live **program preview**, the **streamer / stint
-schedule**, the **race timer**, and **crew chat**. It switches **no scenes or feeds**; the
-**director keeps full control of the Panel**. When the league allows graphic takes, the
-desk can put graphics and flag graphics on air (see [Graphics](#graphics) below). The **crew chat is two-way**, though, and is the desk's working channel: the
+**Race Control** is the race desk: it raises the full **RED FLAG**, maintains the driver
+race data (corrections, estimates, retirements, driver names, tyres) and shows a live
+**program preview**, the **streamer / stint schedule**, the **race timer** and **crew
+chat**. It switches **no scenes or feeds**; the director keeps every other program
+control, including the driver dashboard's on-air switch. When the league allows graphic
+takes, the desk can put graphics and flag graphics on air (see [Graphics](#graphics)
+below). The **crew chat is two-way** and is the desk's working channel: the
 operator is expected to **post race-control information** for the crew (e.g. a
 drive-through / DSQ for a team, a car's rejoin time, a team that can't field a driver for
 the next stint, a team retiring from the race) and to **direct the commentators** through
@@ -64,24 +68,120 @@ editor); the role string is `race_control`. The schedule it shows is **redacted*
 URLs never leave the tailnet, the same boundary as the producer-takeover status, so the
 desk is safe over the public Funnel.
 
-![Race Control desk: program preview, redacted streamer/stint schedule with an on-air marker, race timer and crew chat](images/console-race-control.png)
+The desk is a fixed frame of four columns, like the [Director Panel](Director#the-director-panel),
+so the race controls never scroll away:
+
+- **Areas** (left): **Race** (**Race start**, the [starting grid](Driver-Telemetry#starting-grid) before the start, race order, gaps and disconnect events), **Drivers**
+  (requests with Approve and Reject, approved drivers, readiness, senders with Move and
+  Disconnect), **Corrections** (DNF and Undo DNF, a DC recorded by hand, rejoin and driver change, estimates,
+  corrections, driver names, fastest lap), **Qualifying** (Set time, Add lap, Delete
+  time), **Dashboard** (delay and tyres), **Graphics** (flag graphic, graphics,
+  schedule), **Note** (note to commentator), **Setup** (track layout, invite and timing
+  links, race recording, race timer) and **Troubleshoot** (the relay connection). A dot
+  marks an area that needs attention, e.g. `3 waiting` on Drivers or an open disconnect
+  on Race. In qualifying the desk opens **Qualifying** by itself, once per switch, and
+  from there back to **Race** when qualifying ends. On a phone it never leaves the **Live** or
+  **Chat** tab by itself; the dot on **Quali** marks the session. A reload shows the area
+  you last picked, never one the desk opened by itself.
+- **Live column**: a small program preview with **Hide** (hidden, the race controls move
+  up), what is on air, and the race controls: the finish mode (in a single lobby also
+  its lap count), **Final lap**, **Finish**, **RED FLAG**, the **HUD message** row
+  (Race Control desk only: **Formation Lap**, any message of the league's Configuration
+  list, **Clear message**; **Final lap** also shows `Final Lap` on the HUD, `Formation
+  Lap` leaves by itself when the race starts counting, and `Final Lap` turns into
+  `Chequered Flag` once the leader has the flag), and while the red flag is out
+  the restart mode, **Restart released** and, until a car of the restart left its box,
+  **End race: frozen result**. A RED FLAG after the first box exit of a restart asks **New crash** or
+  **Same restart again** right below it. A team whose next driver left the box before
+  its old car stood gets a red box there too, one line per team with **Change now** from a picked point
+  and **Keep old car**, until Race Control decides
+  ([Driver telemetry](Driver-Telemetry#driver-change-hiccups)). The lap line shows the field lobby, the newest one a team changed into, against its stint's lap count. The
+  desk's status line and its last change sit below them.
+- **GO countdowns**: a window over the desk, opened by itself for a staggered restart or a
+  rejoin time, with one countdown per car until its GO. **GO countdowns** in the Fix area
+  opens it by hand. Details: [Driver telemetry](Driver-Telemetry#red-flag-rejoin-and-corrections).
+- **Stint laps** in the Race area, in endurance: each stint's lap count from the
+  Schedule's `Laps` cell and, with [classes](Driver-Telemetry#classes), one column per
+  class from its `Laps <Class>` cell. A change applies at once and reaches
+  the Sheet in the background; a row the Sheet has not taken yet says so.
+- **Track map** on top of the right column, above the crew chat: each car as a numbered
+  dot on the layout's racing line, from the race table's own live data without the
+  dashboard delay; in qualifying each car with a live sender. It stays hidden until the relay has the
+  line for the picked layout, and dims with the tables while the relay does not answer.
+  On a phone it sits in the **Chat** tab above the chats.
+- **Race start** in the Race area takes two clicks. Pressed once the cars stand on the
+  grid, it clears the lobby laps and arms the race timer, which then starts by itself
+  on the first race lap. It is locked, with the reason, while the race timer has
+  started (**Reset** of the timer or the director's unlock releases it), while a
+  Sheet-synced relay has not read the Timer tab yet (the Sheet answering or the
+  director's unlock with the timer kept releases it, then the timer needs **Start** by
+  hand; **Reset** does not), and once the armed race counts (a new
+  event, the director's one-time unlock or a race reset from the tailnet releases it;
+  a relay restart keeps it). While the race already counts or has finished, the first
+  click warns that Race start drops the counted laps or the result, and the
+  confirming click proceeds. Without a formation lap on a layout whose grid lies past the finish line,
+  GT7 counts lap 1 on the grid, so Race Control presses **Race start** at the green flag.
+  Details: [Race Timer](Race-Timer).
+- **Selected area** (middle) and the **chats** (right): crew chat above the broadcast chat.
+
+![Race Control desk: area navigation, the live column with program preview, on-air line and race controls, the race order in the Race area, and the crew and broadcast chats](images/console-race-control.png)
 
 The schedule marks the stint on air with **ON AIR** and the stint already loaded on the
-other feed with **NEXT**, each with its feed letter.
+other feed with **NEXT**, each with its feed letter. The **Track layout** card shows the
+event's GT7 layout and lets Race Control change it, for example when the card reports that
+the first complete lap matched another layout (see [Telemetry](Telemetry)).
+
+The driver telemetry controls are the same as in the Director Panel's **Race** area
+([Director](Director#driver-telemetry)), except the dashboard's on-air switch: putting it
+on air stays with the director. Its `RED FLAG` is the full one: it raises the
+Standby Cover, sets the HUD banner *Red Flag - Race Suspended* and holds the race, and
+it says when the cover or the banner could not be set. **Restart released** lowers the
+cover when this desk raised it and puts back the banner its RED FLAG replaced (empty if
+there was none); a cover or banner the director raised stays until the director lowers it.
+The relay saves which cover and banner this desk raised, so Restart released still lowers
+and clears them after a relay restart. From RED FLAG until the
+live gaps return after Restart released, the Race area shows the restart panel first:
+the restart point, the restart stint, the restart order with each car's data and **Swap**
+([Driver telemetry](Driver-Telemetry#red-flag-rejoin-and-corrections)). Until a car of the
+restart left its box, **End race: frozen result** ends the race instead: the standings
+shown under the flag become the result. It lowers no cover and clears no banner. Every
+action is logged with the person's name.
+
+The **Drivers** area's **Driver requests** lists the drivers who registered on the invite
+link and wait for approval. Compare each with the car in the GT7 lobby, correct the
+name, team or stint if needed and press **Approve**, or **Reject** it. **Approve all
+waiting** approves the waiting requests on screen exactly as **Approve** on each would,
+including your edits, and names the ones that stay waiting, for example one whose team
+left the roster. A request that arrived after the list was shown stays waiting. The
+relay uses no
+telemetry of a driver before the approval. Details are in
+[Driver telemetry](Driver-Telemetry#approving-drivers).
+
+![Race Control desk, Drivers area: five waiting driver requests with Approve all waiting and Reject all waiting above them, each request with its name, entry and stint fields](images/console-race-control-drivers.png)
+
+**Setup** holds the **race recording** (start and stop, a CSV download) and **Race** its
+disconnect events: the event list with **Confirm DC** and **Dismiss**, and **Show
+standings** with a choice of 5 to 30 seconds before the last packet, which opens the frozen
+standings page. **Corrections** records a DC by hand for a car Race Control saw leave the
+lobby, now or 5 to 30 seconds ago, with **Record DC** and a second click; the event list
+shows it as **DC by hand at** its time and offers **Withdraw DC**. Race Control and the
+director can use all of it. Details:
+[Driver telemetry](Driver-Telemetry#race-recording-and-disconnect-events).
 
 ### On a phone
 
-The Commentator Cockpit and the Race Control desk use the same layout on a narrow screen
-(820 px and below). The on-air banner, the race timer and a critical director cue stay at
-the top while you scroll. A tab bar at the bottom shows one part of the page at a time:
+The Commentator Cockpit and the Race Control desk share one frame: areas on the left, a live
+column, the selected area and the chats. On a narrow screen (820 px and below) the on-air
+banner, the race timer and a critical director cue stay at the top while you scroll. A tab
+bar at the bottom shows one part of the page at a time:
 
 | Page | Tabs |
 |---|---|
-| Commentator Cockpit | **Talk** (message the director, crew chat, Race Control notes), **Program** (picture, audio, broadcast chat), **Graphics**, **Plan** (stint plan, stream-link submission) |
-| Race Control | **Act** (note to commentator, flag graphic), **Graphics**, **Chat** (crew and broadcast), **Program**, **Schedule** |
+| Commentator Cockpit | **Live** (program, Message director, Race Control notes), then one tab per area: **Timing**, **Stint** (stream-link submission and stint plan), **Graphics**, **Notes**, and **Chat** (crew and broadcast). The Stint tab carries the My stint dot |
+| Race Control | **Live** (program, race controls), then one tab per area: **Race**, **Drivers**, **Fix** (Corrections), **Quali**, **Tyres** (Dashboard), **Gfx**, **Note**, **Setup**, **!** (Troubleshoot), and **Chat** (crew and broadcast). The bar scrolls sideways and carries the areas' attention dots |
 
-The page remembers the last tab. On a wider screen both pages keep their multi-column
-layout.
+The page remembers the last tab; the tab and the area are one choice. On a wider screen
+both pages keep their multi-column layout.
 
 ### Graphics
 
@@ -100,7 +200,7 @@ value when the relay restarts. With `GRAPHICS_TAKE=direct`:
 - A graphic can only go on air while its scene is on air, so a Stint graphic is locked
   during the Splitscreen and the tile says why.
 - Race Control alone sets the **flag graphic** (Green, Yellow, Red, Safety Car, Virtual
-  Safety Car, Checkered) in the **Act** tab. The tab offers only the flags whose
+  Safety Car, Checkered) in the **Graphics** area. The area offers only the flags whose
   `Flag …` row is linked in the Sheet **Assets** tab. One flag is shown at a time.
 - Every take posts a line in the crew chat, for example "RC 2 put Flag Yellow on air".
 
@@ -116,10 +216,11 @@ With `GRAPHICS_TAKE=request`:
 
 The director keeps every control in the Panel and can take any graphic off air.
 
-> **Naming note:** the role shares its label with the director-only HUD **Race Control**
-> banner (the Setup-tab `Race Control` field shown on the lower third). They are
-> unrelated: the role is `race_control` (Crew tab), the banner is `racecontrol` (Setup
-> tab). This role never writes to that banner.
+> **Naming note:** the role shares its label with the HUD **Race Control** banner (the
+> Setup-tab `Race Control` field shown on the lower third, set by hand only by the
+> director). They are different things: the role is `race_control` (Crew tab), the
+> banner is `racecontrol` (Setup tab). The role sets that banner only through its `RED FLAG`, to *Red Flag - Race
+> Suspended*, and **Restart released** puts back the previous banner when its own RED FLAG set it.
 
 Every card opens **in the same tab**. Every destination carries a **`← Console`**
 back link in its header that returns to this launcher, so there is clean
@@ -133,24 +234,6 @@ A person can hold multiple roles (e.g. a commentator who is also a director); al
 their cards appear on one landing page. Roles are resolved live from the Crew tab and
 the active schedule on every request, so a role change takes effect immediately without
 re-issuing the link.
-
-## Further reading
-
-- [League-Owner Setup](League-Owner-Setup): how to configure Discord OAuth, register
-  redirect URIs, and maintain the Crew tab so crew members can log in with Discord.
-- [Remote access & the Funnel boundary](Remote-access): security model, the Funnel
-  mount, and how roles are authorised.
-- [Commentator Cockpit](Commentator-Cockpit), the commentator-facing cockpit in detail.
-- [Director guide](Director): the full Director Panel reference.
-- [Companion (button config)](Companion): the Web Buttons board and how to configure
-  Companion buttons.
-
----
-
-> This page is generated from `src/docs/wiki/` in the
-> [main repository](https://github.com/jegr78/gt-racing-broadcast): don't edit it
-> here by hand. See [Build & maintenance](Build-and-maintenance).
-
 
 ## Race Engineer access
 
@@ -196,3 +279,20 @@ values, version-aware history, asynchronous lap/reference detail and shared A/B 
 See the [Engineer guide](Race-Engineer) for selection, reconnect and compact-phone behavior, and the
 [analysis API contract](https://github.com/jegr78/gt-racing-broadcast/blob/main/src/docs/design/race-engineer-api.md)
 for identities, states and limits.
+
+## Further reading
+
+- [League-Owner Setup](League-Owner-Setup): how to configure Discord OAuth, register
+  redirect URIs, and maintain the Crew tab so crew members can log in with Discord.
+- [Remote access & the Funnel boundary](Remote-access): security model, the Funnel
+  mount, and how roles are authorised.
+- [Commentator Cockpit](Commentator-Cockpit), the commentator-facing cockpit in detail.
+- [Director guide](Director): the full Director Panel reference.
+- [Companion (button config)](Companion): the Web Buttons board and how to configure
+  Companion buttons.
+
+---
+
+> This page is generated from `src/docs/wiki/` in the
+> [main repository](https://github.com/jegr78/gt-racing-broadcast): don't edit it
+> here by hand. See [Build & maintenance](Build-and-maintenance).

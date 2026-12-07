@@ -37,6 +37,28 @@ Track/sector definitions, external vehicle reference caches and AI provider sett
 are shared across profiles on this machine and labelled accordingly. Setup-specific
 shift targets remain recording/profile context snapshots.
 
+## Other telemetry apps next to the relay
+
+Only one program can receive GT7 telemetry on UDP 33740. While the relay listens,
+SimHub, GT Race Engineer or a dashboard app on the same machine gets nothing. The relay
+passes every packet it receives on to the targets in **General Settings → Devices →
+Forward GT7 to** (`RACECAST_GT7_FORWARD` in the machine `.env`), comma separated, with an
+IPv4 address or a host name:
+
+- `HOST:PORT` sends the packet as the relay received it (format `~`, which carries every
+  field).
+- `HOST:PORT/A` re-encrypts it as format `A`, for apps that read only the base format.
+
+Point the other app at that port, not at the PlayStation, and turn its own heartbeat
+off where it offers that, so only the relay talks to the console. The relay resolves
+names once at start and skips a name it cannot resolve, with a warning in the relay log.
+A target never slows the relay. An error the network reports (no route, a refused
+broadcast) is logged once, and again when the target works. An app that is simply not
+running reports nothing on most systems: the packets go out unanswered. The relay's
+`/status` counts the packets sent to each target. Changes apply at the next relay start.
+
+![Forward GT7 to in General Settings](images/cc-settings-gt7-forward.png)
+
 ## Existing analysis and data contracts
 
 ![Telemetry context editor](images/cc-context.png)
@@ -99,6 +121,18 @@ running relay.
   a template does not change existing recordings. Copying another session also requires
   fresh confirmation and does not carry over its stint boundaries. Missing values remain
   unknown. Templates and preparation belong to the profile.
+- **Driver radio in the context.** The driver radio's race setup (session type, race
+  length, fuel reserve, mandatory stops and compounds, starting compound) fills only
+  empty context fields of the running recording, or of the preparation when nothing
+  records; values entered here are never overwritten. A tyre change confirmed by voice or
+  on the driver desk adds a confirmed stint at the lap of the stop, labelled
+  `Declared by radio voice` or `Declared by driver desk`. In turn the context fills the
+  radio setup whenever the radio session starts. Each radio and coach message, with the
+  driver's question, is kept in `<recording>.radio.jsonl` next to the capture; it is
+  deleted with the recording and exported as `radio.jsonl`. The event report lists
+  these messages in a **Driver radio** table, and an AI analysis package of the session
+  includes them, questions too; the package preview shows every message and states
+  that they are transmitted before you start.
 - **Stint service and comparison.** Enter the lap and optional recording time at which
   service occurred. Temperature resets, refuelling and standstill produce proposed times,
   never confirmed tyre compounds. A pit lap can contain both RM and RH. Each confirmed
@@ -240,23 +274,79 @@ The illustration uses authored synthetic reference values; no external curve is 
 ![Data management: choose a reference layout before recording](images/telemetry-reference-data-management.png)
 
 ![Track definition prepared before the first recording](images/telemetry-reference-track-editor.png)
-- **Set track.** When racecast does not recognise the layout of a recording, or two
-  layouts fit, pick it from the list. racecast assigns the recording to that layout. For
-  a layout with a downloaded racing line, or the reverse of one, that is all. For any
-  other layout racecast also learns the line from the recording's longest counted lap,
-  so later recordings on it are recognised. A downloaded racing line always takes
-  precedence over a learned one. The note under the button says which of the two
-  happened.
+- **Track layout of the event.** Pick the GT7 layout before the event: on the Control
+  Center Home (**Track layout**), with `racecast event track ID` (`--list` shows the ids,
+  `--clear` removes the pick), in the Director Panel's **Setup** area or on the Race
+  Control desk. Every profile kind has it. The live telemetry then names the track from
+  the first packet, so the Engineer desk draws the map and the corner names before the
+  first lap completes, and layouts that differ by one chicane are not mixed up. The
+  recording the relay writes keeps the picked layout, so it needs no Set track
+  afterwards; only a session whose laps clearly match another layout keeps that layout.
+  A replayed recording runs without the pick. Recognition still runs as a cross-check: when the first complete lap of a
+  GT7 session matches another layout, the Director Panel's health shows a yellow line, the
+  desks name the layout the lap matched, and the director or Race Control can change the
+  layout. Picking a layout without a downloaded racing line warns: that event has no map
+  and no cross-check until a recording teaches the line. The pick stays until it is
+  changed or cleared. Without a pick everything works as before.
+- **Set track.** When racecast does not recognise the layout of a GT7 session, or two
+  layouts fit, pick it from the list. The row acts on the session of the analysed lap B
+  and names it ("Session 5"), because one recording often holds several tracks; it is
+  hidden while lap B's session has a known layout. racecast assigns that session to the
+  layout. For a layout with a downloaded racing line, or the reverse of one, that is
+  all. For any other layout racecast also learns the line from the session's longest
+  counted lap, so later recordings on it are recognised. A downloaded racing line always
+  takes precedence over a learned one. The note under the button says which of the two
+  happened. A recording without laps offers the row for the recording as a whole.
 
 The racing lines are not part of the package. Until racecast has downloaded them
 (`racecast gt7-data update`, or an explicitly enabled relay-start update), it recognises
 only layouts learned with Set track, and every other recording starts as track unknown.
+Some layouts have no downloadable racing line at all (the upstream data drops captures
+that do not close into a lap, for example Autopolis Short Course); those are recognised
+only after a Set track. When a counted lap matches no layout, the relay log says so once
+per session: `GT7 track: no match for a <length> m lap`.
 
 > **CLI alternative:** `racecast telemetry export <name>` writes laps/channels CSV,
 > `sectors.csv`, and current `context.json` and `track-definitions.json` snapshots
 > excluding drafts and revision history;
 > `racecast telemetry index` builds the missing lap caches ahead of time.
 
+
+### Wheelspin and lock-ups
+
+GT7 reports each wheel's rotation (rad/s) and tyre radius (m). The slip ratio of a wheel
+is its rotation times its radius divided by the car's speed: 1.0 rolls freely, below 1.0
+the wheel turns slower than the car (braking, locking), above 1.0 faster (wheelspin).
+The **Slip ratio FL/FR/RL/RR** channels chart it in the channel detail next to the other
+traces. The lap index records two measurement events, not driving advice:
+
+- **Lock-up:** a wheel with the brake pressed whose slip ratio stays below **0.70** for at
+  least **0.1 s**.
+- **Wheelspin:** a wheel with the throttle pressed whose slip ratio stays above **1.25**
+  for at least **0.1 s**.
+
+Below **15 m/s (54 km/h)** the slip ratio is undefined and no event is counted. Each lap
+lists its events with wheel, start distance, duration and the most extreme ratio, and the
+corner metrics of a track definition count the events that start inside each corner. The
+AI Coach and the AI analysis package carry them as measured facts, with the definition in
+the package's limitations.
+
+Where the limits come from. Three recordings of one car (Nissan GT-R GT500 '99) on one
+track, about 136,000 packets each, measured:
+
+| Condition | Slip ratio measured |
+|---|---|
+| Free rolling, straight, no pedal | 0.998 to 1.002 (front wheels; the radius reads 0.3606 m) |
+| Hard braking, front wheels, corners included | down to 0.79 |
+| Full throttle, driven wheels, two recordings | up to 1.20 |
+| Coasting below 15 m/s | no samples |
+
+The free-rolling spread is the measurement resolution, not a lock-up boundary: normal
+assisted braking already takes the front wheels to 0.79. The limits therefore sit outside
+the envelope of normal driving, so two of the three recordings contain no event at all.
+The third shows rear wheelspin up to a ratio of 1.73 for up to 1.9 s. The 0.1 s minimum
+keeps a single corrupt packet from becoming an event. No recording with a real lock-up
+exists yet, and other cars may need other limits: recalibrate when one does.
 
 ### Optional AI telemetry analysis
 

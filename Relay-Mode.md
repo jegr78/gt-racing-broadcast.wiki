@@ -122,6 +122,16 @@ directors, bind the control server to the producer's **Tailscale IP** (not `0.0.
 see [Director](Director) and the security note below.
 (Developers running from the repo: python3 src/racecast.py works the same everywhere.)
 
+While the relay runs it keeps the producer PC from going to sleep when idle, also before
+OBS starts streaming and in a solo session that only records telemetry. Display sleep and
+closing the lid still work. On Windows and macOS a sleep you choose yourself works too; on
+Linux the block also holds back a suspend you start (`systemctl suspend -i` overrides it,
+or stop the relay first). The Relay rows on the Control Center's Home and Services views
+and `racecast relay status` say whether the block is held. Windows uses
+`SetThreadExecutionState`, macOS `caffeinate`, Linux `systemd-inhibit`; without
+`systemd-inhibit` the relay logs one line and runs on. `RACECAST_KEEP_AWAKE=0` in `.env`
+switches it off after a relay restart.
+
 **Taking over mid-event (multi-part broadcasts):** start the relay at the stint
 that is on air right now,
 
@@ -134,11 +144,12 @@ is no need to continue the previous producer's A/B order; `/next` works as
 usual from there. Full checklist:
 [Run an event → Producer handover](Run-an-event#producer-handover-12h24h-multi-part-events).
 
-> With manual feed-arm (**the default**), "preloads" means Feed B's index is *positioned*
-> on the next stint: it does **not** pull until you **arm** it before the swap, and
-> `/next` auto-stops the outgoing feed after it cuts (the single-puller flow: see
-> [At a driver change](Director#at-a-driver-change)). Set `RACECAST_MANUAL_FEED_ARM=0`
-> to restore immediate pre-warm pulling (home producers on a residential IP).
+> With auto-arm (**the default**), "preloads" means Feed B pulls the next stint as soon as
+> its link is in the Schedule. With manual arm (Control Center **General Settings →
+> Feeds**, or `RACECAST_MANUAL_FEED_ARM=1` in the machine `.env`) Feed B's index is only
+> *positioned* on the next stint: it does **not** pull until you **arm** it before the
+> swap, and `/next` stops the outgoing feed after it cuts (the single-puller flow: see
+> [At a driver change](Director#at-a-driver-change)).
 
 ## 4. Control it (Companion → relay)
 
@@ -176,16 +187,18 @@ as **one slot = one feed pull**: the stream is pulled once, and the on-screen **
 label** advances on each `/next` with **no re-pull and no program cut**. The off-air feed
 always skips a same-URL run and parks on the next *distinct* slot, so two feeds never pull
 the identical stream: the single-puller rule that keeps a cloud producer under YouTube's
-per-IP limit (see [Why arm?](Director#at-a-driver-change)).
+per-IP limit (see [Why manual arm?](Director#at-a-driver-change)).
 
 So `/next` decides per press:
 
 - **Continuation**, the next row repeats the on-air URL → **label only**: the displayed
   stint advances; nothing is armed, stopped or cut.
-- **Real handover**, the next row is a new URL → the pre-armed off-air feed is cut in,
-  and the outgoing feed is auto-stopped and advanced past the run to the next distinct slot.
+- **Real handover**, the next row is a new URL → the serving off-air feed is cut in,
+  and the outgoing feed advances past the run to the next distinct slot. With manual arm
+  it also stops there until it is armed.
 
-In the tables below, `LIVE` = on air + pulling · `off`/`STOP` = disarmed (no pull) ·
+The tables below show manual arm. With auto-arm there are no ARM steps and a feed never
+shows `STOP`: it pulls its slot as soon as the slot has a link. In the tables, `LIVE` = on air + pulling · `off`/`STOP` = disarmed (no pull) ·
 `idle` = parked past the schedule end · `idxN` = the feed's pull row (0-based).
 
 ### Scenario A: back-to-back in the middle
@@ -334,9 +347,10 @@ seconds after their monitor, instead of about 5.
 
 There is no yt-dlp resolve, no cookies and no quality tiers for a local stint. The
 Director Panel marks the feed `LOCAL` and shows *local capture* where a remote feed shows
-its resolution. **Arming works as for any feed**: with manual feed-arm (the default) a
-local stint does not open the card until its feed is armed, and `/next` stops it when it
-goes off air.
+its resolution. **Arming works as for any feed**: with auto-arm (the default) the off-air
+feed opens the card as soon as the local stint is its next stint; with manual arm a local
+stint does not open the card until its feed is armed, and `/next` stops it when it goes
+off air.
 
 ### Nothing else may open the card
 
@@ -347,6 +361,12 @@ collection, Streamlabs, and the card vendor's capture utility. When the relay ca
 open the card, `ffmpeg` exits immediately and the feed shows *capture device busy or
 missing: close any other program using it*, with the full ffmpeg line in the feed log.
 After five failed attempts the feed pauses until `/next` or `/reload`.
+
+When OBS is already running, `racecast event start` switches it to the profile's scene
+collection before the relay arms the local feed, so a capture source in the previous
+collection (the Solo one, for example) has let go of the card by then. If the switch
+frees the card after a feed has already paused on it, `event start` reloads that feed
+once, and never touches a feed that is playing.
 
 A failure in the middle of a local stint takes no special path: the same stall watchdog
 and retries as for a remote feed apply, the feed goes red on the panel, and the director
@@ -368,9 +388,11 @@ local feed's audio: voice, game sound and picture travel one path and stay in sy
 The inputs must share one clock for that. Before the first local stint of a relay run the
 relay opens card and mic for about a second and checks which clock their timestamps are
 on (on Windows the system clock since boot; Linux and PulseAudio stamp wall-clock time).
-If they do not share one, the stint runs **without** the mic and says so, rather than
+If they do not share one, the stint runs without the mixed mic and says so, rather than
 with a misaligned voice. That first start takes about 3 seconds longer; the result is kept
-for the run.
+for the run. A card that is busy during this check (OBS or the Elgato utility holds it)
+is a busy card, not a clock problem: that start fails and the relay tries again with the
+mic.
 
 - The mic is audible exactly when the local feed is audible: on air in `Stint`, and in
   `Splitscreen` while the local stint is the audible side. Nothing switches it
@@ -385,9 +407,15 @@ for the run.
   `racecast device-scan --mic` writes; on Linux `RACECAST_MIC`, the PulseAudio source.
 - On Linux the card's picture and its game sound are separate inputs too; the shared
   clock keeps those aligned as well.
-- A missing mic never costs the picture: if the device is not found, or a start with it
-  fails, the stint runs without the mic and says so in `feed_A.log`/`feed_B.log` and on
-  the Director Panel's feed line.
+- A missing mic never costs the picture: if the device is not found, it cannot be opened,
+  or its clock differs from the card's, the stint runs without the mixed mic and says so
+  in `feed_A.log`/`feed_B.log` and on the Director Panel's feed line. A start that fails
+  on the card keeps the mic for the next attempt.
+- **A local stint never goes out without commentary.** While it runs without the mixed
+  mic, the relay opens the OBS input `Commentary Mic Device` for it instead (the voice is
+  then about 3 seconds ahead of the picture), and Health turns yellow with a Discord
+  alert naming the feed and the reason. Once a start mixes the mic again, the OBS input
+  is muted again.
 
 **Without a mic for the capture** (an endurance profile with no mic configured) the
 microphone is **not** part of the capture. It is the OBS input
@@ -494,9 +522,19 @@ flag with `python3 tools/fetch-flags.py` (fetches only what is missing). Flags:
 stays). The relay stores the choice in `runtime/<profile>/telemetry-view.json`, so it
 survives a relay restart; `/telemetry/data` and `/status` (`telemetry.visible`) report
 it. Outside a solo POV broadcast these routes answer 404, like `/telemetry/data`.
-The block's best and average lap show GT7's own lap time, which arrives shortly after
-the line; until then they show the time the relay measured from the packets. The delta
-and its reference lap stay on the relay-measured clock.
+The block computes its values by the same rules as the driver's
+[sender dashboard](Driver-Telemetry): the average lap counts only clean laps (no pit,
+out, paused or interrupted lap, none shorter than 5 seconds) and leaves out every lap
+more than 10 % slower than the session's best. The fuel per lap counts every lap driven
+from the line, in, out, pit and slow laps too, by the fuel it burned while running (a
+refuel does not cancel that, and a loading screen, a pause or a gap in the data adds
+nothing); a lap after which GT7's lap counter skipped one does not count. Each lap takes GT7's
+own lap time when it arrives within 3 seconds of the line. When GT7 still shows the
+previous lap's time after those 3 seconds and that time fits the lap just driven, the lap
+takes it too, since two laps can be equally long. Otherwise the lap takes the time the
+relay measured. The delta compares against the fastest clean lap on that same clock. A tyre's
+colour follows the number it shows against the thresholds in `.env`
+(`RACECAST_TELEMETRY_TYRE_*`), so 69.6 °C shows as `70°C` in the 70 °C colour.
 
 **Car name (solo POV).** Every GT7 telemetry packet carries a car id. The relay
 resolves it to maker, model and class through the car tables it ships with, from the

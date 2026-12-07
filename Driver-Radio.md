@@ -1,0 +1,450 @@
+# Driver radio
+
+A Solo POV profile has two separate AI features for its driver:
+
+- **AI Race Engineer**: English fuel, pace, tyre-temperature and short-status
+  answers, plus proactive fuel warnings and completed-lap pace notices. It runs
+  whenever it is enabled and live telemetry is present. There is no start button.
+- **AI Coach**: explicit personal training with one exercise at a time, progress,
+  a debrief and a private history. Enabling it does not start training; only
+  **Start training** does.
+
+Neither is a Crew role. The human **Race Engineer** (the Crew role and its
+read-only `/console/race-engineer` desk) is a different thing and is not changed
+by either switch.
+
+## Where each feature appears
+
+| Output | AI Race Engineer | AI Coach |
+|---|---|---|
+| Text on a second device | **AI Race Engineer** section of the Console driver desk: presets and latest answer. All messages: **Radio messages** display | **AI Coach** section of the same desk: training controls, focus, review, debrief and private history. All messages: **Radio messages** display |
+| Audio | Native voice on the relay PC, when the shared **Voice** settings enable it | The same native voice and the same single playback slot |
+| Voice controls | **Voice** row above both sections (pause listening, reply mute, volume, input language), shown while either feature is on | The same row |
+| Control Center | **AI Race Engineer** card (switch and agent) | **AI Coach** card (switch and agent) and **AI Coach training** below the settings |
+| HUD in OBS | **Race engineer** slot, off until its **Visible** is switched on in the overlay builder | **Coach** slot, off until its **Visible** is switched on |
+
+Every message carries its source, shown on the **Radio messages** display. A message labelled **Feature off** is the hint a switched-off feature
+gives when someone asks it something by voice. It appears in the **Voice** row,
+because the switched-off feature's own section only says Off, and it stays there
+until the next message arrives; it never reaches the HUD. The relay serves the
+shared message lane and the native voice controls while either feature is on,
+and sends each view only the messages of the features that are switched on
+(plus those hints): with the AI Coach alone,
+the **Radio messages** display shows the coach messages, and no engineer
+messages; with the AI Race Engineer alone, no coach messages leave the relay.
+
+## Radio messages display
+
+**Radio messages** on the Console launcher opens
+`/console/driver-radio/messages-view`: a read-only display for a tablet or a second
+monitor. It lists the messages of the switched-on features, newest first and in
+large type, each with its source (**AI Race Engineer** or **AI Coach**) and time. A
+message past its validity (30 seconds, urgent ones 15) stays listed, small and dimmed,
+because its values may no longer hold. The list empties on a new session or relay restart
+and keeps the last 32 messages.
+It has no controls and needs the same Console sign-in as the driver desk. Switching
+both features off, or signing out, empties it at the next poll; after a connection
+loss it keeps the last messages and retries.
+
+![Radio messages display](images/console-driver-radio-messages.png)
+
+## HUD slots
+
+The HUD has two text slots for the broadcast picture, **Race engineer** and
+**Coach**. Each is its own slot in the Control Center **Overlay Builder** (scene
+**HUD / Program**) that you position and style like any other text slot. By
+default both look like the **Race control** banner and sit above it.
+
+- **Race engineer** shows the text of the current AI Race Engineer message: a
+  preset answer, a voice-question answer, or a proactive fuel or pace notice. It
+  never shows the spoken question or an AI explanation. The slot clears when the
+  message expires, is replaced by a newer one, or becomes invalid (another
+  session, car or setup, a pause in live telemetry).
+- **Coach** shows the latest lap review of the running training as one line,
+  `<focus>: <action>`, or the action alone until the training names a focus. It
+  stays until the next review replaces it and clears on **Stop training**, when
+  the training context becomes invalid, and before the first review. Calibration
+  progress and the debrief are not shown.
+
+Both slots start **hidden**: **Visible** is off by default, so nothing reaches the
+stream until the producer switches it on for that slot. With **Visible** on, a slot
+still hides while it has nothing to show, and it stays empty while its feature is
+switched off or on a profile that is not Solo POV. A long line shrinks to fit the
+slot (from 28px down to 14px by default; the builder's fit bounds change that).
+The relay serves both lines with the rest of the HUD data, so a refreshed OBS
+browser source shows the current text again.
+
+## Enable the features
+
+Start the relay for the Solo POV profile, then open **Telemetry** in the Control
+Center. **Driver radio setup** has three cards:
+
+- **AI Race Engineer**: **Enable AI Race Engineer** and its own **Optional live AI**
+  agent.
+- **AI Coach**: **Enable AI Coach** and its own **Optional live AI** agent.
+- **Voice**: native voice, microphone override, input language, wake phrase,
+  transcription and Google speech. Both features use this one voice
+  configuration.
+
+Choose **Save profile radio settings**. The two switches are independent. A
+switched-off feature's section in every view shows **Off · enable it in the
+Control Center**, while the other feature's section keeps working.
+
+There is no driver list. Anyone signed in to this profile's Console can use an
+enabled feature, whatever their Crew role (commentators, Race Control, Race
+Engineer desk users and Discord sign-ins included). Console sign-in is still
+required for every driver radio page and request. Switching a feature off refuses
+its next request and removes its data from open views. The existing Engineer
+archive and producer permissions remain separate.
+
+![Driver radio setup: AI Race Engineer, AI Coach and Voice cards](images/cc-telemetry.png)
+
+While either feature is on, every signed-in Console shows **Driver radio**, which
+opens the driver desk. The Director Panel has no driver radio card: the switches and
+the training controls live in the Control Center, the driver reads the text on the
+Console driver desk, the broadcast shows the HUD slots, and the crew follows along on
+the human **Race Engineer** desk.
+
+![Driver-only Console launcher](images/console-driver-radio-launcher.png)
+
+## Lap updates
+
+**Short status after every lap** in the **AI Race Engineer** card is off by default. With
+it on, each confirmed lap produces one short message, spoken and shown like any other, for
+example `Lap 13, P3, last lap was a 1:32.415, your fastest lap, 4 to go, fuel for 9.5 laps.` The position, like the one in **Short
+status**, appears only while GT7 reports one. The update comes about two seconds after
+the line, because GT7 settles the new position only after it. Fuel is left out until a range is measured.
+**Short status** answers in the same format, with the laps left even between the marks.
+When a lap beats every earlier one of the session, the update and the **Short status**
+answer name it as your fastest lap. A tyre stop does not reset this. Out laps, pit laps
+and cut laps do not count.
+Warnings take priority over a queued update.
+
+The same switch also calls position changes within a lap, for example `Gained 2 positions,
+now P4.` or `Lost 1 position, now P7.` The count runs from the last position Jeff named,
+in a lap update, the start report or an earlier position call, or else from the first
+position seen after the radio started listening. A change is called once it
+has held for three seconds, so a swap undone at once stays quiet, and at most every
+15 seconds, so a long fight ends in one call with the net result. Only races get position
+calls: in qualifying the rank moves with the other drivers' times, not with overtakes.
+
+With a race length in laps saved in **Optional race setup**, the update also counts down at
+`10 to go`, `5 to go`, `4 to go`, `3 to go`, `2 to go` and `final lap`, and **Short status**
+always names the laps left.
+
+GT7 counts every lap of a session, including laps that are not race laps. **Lap 1** in
+the race setup says which kind the first lap is:
+
+- **Race lap** (the default): every GT7 lap is a race lap.
+- **Formation lap**: a manual formation lap before the start. GT7 calls it lap 1, so the
+  first race lap is GT7 lap 2.
+- **Lap to the box (follow-up lobby)**: in an endurance event each stint runs in its own
+  lobby. The race starts normally, every driver comes into the box at the end of lap 1 and
+  waits for the GO from the team mate, so GT7 lap 2 is the first race lap again.
+
+Declare the race length in race laps, not GT7 laps. Example: a 12-lap race with a
+formation lap is declared as `12 laps` and **Lap 1: Formation lap**. The start report says
+`12 laps`. The update after the formation lap names no lap number. Every later update
+counts race laps, so the one after GT7 lap 12 says `Lap 12, ..., final lap`, and the finish
+report replaces the update after GT7 lap 13, at the real flag. **Short status** and the
+laps-to-go answer count race laps too. The non-race lap never sets the fastest lap, never
+enters the pace comparison and is no pit stop for the mandatory stops.
+
+**Start and finish report** in the same card is a separate switch, off by default, and
+needs that race length. It announces `Starting P5, 12 laps. Let's go!` once the position
+is known before the first lap ends, and replaces the update of the last lap with
+`Started P5, finished P3, best lap: 1:22.015.` The start position needs the relay to be
+listening before the first lap ends. A driver who is lapped and flagged before reaching
+the declared lap count gets no closing message.
+
+GT7 telemetry does not say which session runs, so the session type is declared in the setup:
+
+| Session | Laps to go and start/finish report | Position in the calls |
+|---|---|---|
+| Practice | off | left out |
+| Qualifying | off | the qualifying rank GT7 reports in this field |
+| Race, or not declared | on, as above | race position |
+
+Asked directly (`What's my position?`), Jeff names the position in every session.
+
+With mandatory stops or compounds declared, the update and **Short status** end with what
+is still open, for example `1 mandatory stop left, racing hard still required.` Each pass
+through the pit lane counts as one stop: the relay sees it as the car standing in the box
+for two seconds or more, or as a refuel. A compound counts once it is the starting compound
+or a confirmed tyre change. There are no separate reminders.
+
+## Pace comparison
+
+A pace trend is available after three comparable completed laps: two as the baseline and
+one as the current lap. The out lap and pit laps do not count. With more laps the windows
+grow to three laps each. A single slow lap shows in the status answer, but the automatic
+pace notice waits for a second slow lap, so one spin or traffic does not trigger it. Once
+the newest lap is back on pace, the trend is no longer reported as slower.
+
+## Use the AI Race Engineer
+
+The four buttons request **Fuel status**, **Pace**, **Tyre temperatures** and
+**Short status**. With speech on, the answer's text appears when its audio starts, in
+the desk, the **Radio messages** display and the HUD. If no audio can follow (speech
+off, reply mute, paused listening, failed synthesis), the text appears at once; it
+never waits longer than 10 seconds. An AI explanation is added later. The desk
+adds bounded message history, measurement evidence, optional race length,
+starting compound, fuel reserve, session type, mandatory stops and mandatory compounds.
+Missing setup limits finish estimates and
+strategy conclusions; it does not prevent measured status answers.
+
+Confirm a tyre change only after it has happened. An inferred stop does not
+confirm a new tyre stint. Pace comparisons use completed eligible laps and show their sample basis.
+
+![Driver desk with the AI Race Engineer and AI Coach sections](images/console-driver-radio-desktop.png)
+
+If another view changes the setup while you edit it, the save is refused. Reload
+the current form, review its values and enter your changes again. Session/context
+changes clear obsolete work. Switching the AI Race Engineer off empties its
+section in open views and leaves the AI Coach section running.
+
+![AI Race Engineer switched off, AI Coach section still shown](images/console-driver-radio-access.png)
+
+## Train with the AI Coach
+
+Choose **Practice** or **Time trial**, select **Balanced**, **Consistency** or
+**Pace**, then explicitly choose **Start training**. Opening a view does not start
+training. Calibration counts suitable completed laps after Start; earlier laps and
+the partly driven start lap do not become the new personal baseline.
+
+The view distinguishes the original baseline from the working reference. It shows
+one exercise, provisional versus reviewed geometry, repeated progress and measured
+lap IDs. A faster lap alone does not establish why it improved. Unsuitable laps
+retain the exercise without adding a technique score. **View measured evidence**
+shows the observation, interpretation, action and checks behind the current review.
+
+Apply a skill constraint, **Skip exercise** or **Keep exercise** deliberately. A
+constraint unsupported by current evidence waits for suitable data. An optional
+reference must match current context; shared archives additionally require the
+separate Engineer role and producer grant. Replay and stale data are not offered
+as current live references or scored as live training.
+
+**Stop training** remains available while another change waits or the displayed
+revision has become old. Closing the browser does not stop relay-owned training.
+Changed car, track, definition or corrected evidence can reset the comparison basis.
+If a form conflicts, reload its current values before applying your draft.
+
+Training explanations use the agent chosen in the **AI Coach** card only when
+**Optional AI explanation** is explicitly checked for that training. It defaults
+off. Deterministic feedback does not wait for the agent, and private training
+history is not uploaded as AI context.
+
+## Private history and the next drive
+
+**Private training history** contains compact checkpoints and end summaries:
+worked focus, observed change, interpretation and the next exercise. It keeps the
+original provenance and distinguishes provisional results from repeated measured
+improvement. Cause remains unknown. A failed final write or interrupted relay
+produces a partial summary from the last stored checkpoint.
+
+A Solo POV profile has one driver, so it has one training and one history.
+Control Center, native voice and every signed-in Console view show the same
+active training and the same history, and any of them can stop it. Histories
+that older builds kept per Console identity are merged into the profile's
+history once, when the relay starts the coach.
+
+The limit is 32 recent segments and 90 days per profile, pruned on reads and
+writes. Raw audio, traces and transcripts are not kept in this journal, and
+keeping a recording is not required. **Delete this summary** and **Delete all
+private history** affect the profile's history in every view. Deleting active
+training also prevents its later checkpoints from restoring that history until
+an explicit fresh Start.
+
+A previous skill may be suggested after fresh accepted calibration in a known
+compatible car, track, definition and conditions. **Apply suggested skill** is
+explicit. Historical times never replace the new baseline. Corrected sources or
+unavailable archive permissions remove unproven details from historical views.
+
+## Enable native voice
+
+Native voice runs on the same PC as the relay. The initial topology has the driver
+microphone and output on that PC. A phone or another browser can control it and
+read text; it does not become a remote microphone or speaker.
+
+1. Install FFmpeg and FFplay on the relay PC. The existing tool setup normally
+   provides FFmpeg; ensure FFplay is also available on the executable search path.
+2. Explicitly install the pinned local wake and transcription models: **Install
+   voice models** in the **Voice** card, or `racecast radio provision`. Provisioning
+   verifies checksums and the prepared phrase fixtures. A relay start downloads
+   nothing.
+3. In the **Voice** card of **Driver radio setup**, deliberately enable native voice for the profile.
+   It uses the microphone selected in Control Center unless you enter a
+   **Microphone override**. On Windows/macOS the override is the native device name; on Linux it
+   is the PulseAudio source identifier.
+4. Choose a validated prepared wake phrase and English or German input. Output
+   remains English. Arbitrary typed wake-model generation is unavailable.
+5. Configure the optional speech/transcription services described below. Without
+   speech configuration, the same answers remain available as text.
+
+Once enabled, native voice starts with that profile's relay and keeps working
+with all browser/Control Center views closed and OBS stopped. **Pause listening**
+is temporary. Clearing **Enable native voice** persistently disables it for the
+profile. The desk and card also expose reply mute, volume and session input
+language. Closing a view does not change any of these native settings.
+
+Say the wake phrase for every new question. You can continue directly into the
+question, such as "Hey Jeff, will the fuel last at this pace?" A short context
+supports follow-ups such as "And if I stay out one more lap?" Each answer uses
+refreshed facts. Known questions keep their fixed answers (see the table below). Other questions use
+the **Optional live AI** agent selected in the AI Race Engineer card: a short answer
+of one sentence and its values, spoken through the configured speech engine. A missing
+agent, a hung agent or an invalid result leaves a fixed unavailable answer. Vehicle and
+broadcast-control commands are refused. The initial
+version does not listen for spoken interruptions while it plays a reply.
+
+Frequent questions get fixed answers at once, without the live agent:
+
+| Question (examples) | Answer (example) |
+|---|---|
+| `What's my position?` / `Wo liege ich?` | `P3.` |
+| `How many laps to go?` / `Wie viele Runden noch?` | `4 to go.` (needs the race length) |
+| `Do I have enough fuel?` / `Reicht der Sprit?` | `Fuel for 5.0 laps, about 8 minutes, 4 to go, you are fine.` |
+| `What's my fuel per lap?` / `Verbrauch` | `3.0 litres per lap.` |
+| `How old are my tyres?` / `Wie alt sind die Reifen?` | `Racing medium, 7 laps old.` |
+| `How long is my stint?` / `seit dem letzten Stopp` | `2 laps since your last stop.` |
+| `What's my fastest lap?` / `schnellste Runde` | `Your fastest recorded lap is 1:23.250, lap 1.` |
+
+The fuel per lap is the one the HUD and the Race Engineer desk show: every lap driven from the line, pit laps too. The fuel time comes from the median of the last three comparable laps. Tyre age and stint
+count from the confirmed tyre change; the stint also counts from a pit lap. Any other
+question goes to the live agent: `Copy, checking.` at once, the answer when it is ready.
+
+The race setup can be set by voice too, so no mouse or keyboard is needed before a start.
+Jeff reads every setting back in English, so a misrecognition is caught and can be repeated:
+
+| Setting | English | German | Read-back |
+|---|---|---|---|
+| Session type | `practice session`, `qualifying`, `race` | `Training`, `Qualifying`, `Rennen` | `Copy, qualifying.` |
+| Race length in laps | `race 12 laps` | `Rennen 12 Runden` | `Copy, 12 laps.` |
+| Race length in time | `race 30 minutes` | `Rennen 30 Minuten` | `Copy, 30 minutes.` |
+| Lap 1 is a formation lap | `formation lap`, `we have a formation lap` | `Einführungsrunde`, `mit Formationsrunde` | `Copy, formation lap first.` |
+| Lap 1 runs to the box | `box start`, `follow-up lobby` | `Boxenstart`, `Folgelobby` | `Copy, first lap to the box.` |
+| Lap 1 is a race lap | `no formation lap`, `normal start` | `keine Einführungsrunde` | `Copy, lap 1 is a race lap.` |
+| Starting compound | `starting on racing medium` | `Start auf Rennreifen mittel` | `Copy, starting on racing medium.` |
+| Fuel reserve | `reserve 2 litres` | `Reserve 2 Liter` | `Copy, reserve 2 litres.` |
+| Tyre change after a stop | `now on racing hard` | `jetzt auf Rennreifen hart` | `Copy, now on racing hard.` |
+| Mandatory stops | `two mandatory stops` | `zwei Pflichtstopps` | `Copy, 2 mandatory stops.` |
+| Mandatory compounds | `mandatory racing medium and racing hard` | `Pflicht Rennreifen mittel und Rennreifen hart` | `Copy, mandatory racing medium and racing hard.` |
+
+Natural forms work too: `current session is the race`, `this is qualifying`, `die aktuelle Session ist das Rennen`, `current session is the race, six laps` (session and length at once), `the race is 20 minutes`, `we have no mandatory pit stops`, `wir haben zwei Pflichtstopps`. The transcription often repeats a misheard wake phrase (`hey sheriff race`, `hey chair of race`, `hade have no mandatory pit stops`); a leading `hey`-like word with up to two following words that start no command or question is dropped before any question or command is routed, and **You asked** shows the text the radio acted on.
+
+Numbers can be digits or words (`twelve`, `zwölf`, `fünfundzwanzig`). Compound names
+accept racing, sports and comfort in soft, medium and hard, plus intermediate and wet; in
+German `Rennen`/`Rennreifen`, `Sport`/`Sportreifen` and `Komfort`/`Komfortreifen` with
+`weich`, `mittel` or `hart`, plus `Intermediate` and `Regenreifen`. English names also work
+with German input. One command sets one value; a race length in laps replaces one in
+minutes and the other way round. Without a running telemetry session Jeff answers
+`No telemetry session yet. Say it again once you are on track.` These commands change only
+the radio setup; vehicle and broadcast controls stay refused. The driver desk shows and
+edits the same values.
+
+The setup also reaches the telemetry recording: it fills the empty fields of the
+recording's context (see [Telemetry](Telemetry)), and a context prepared in the Control
+Center fills the radio setup when the radio session starts. Values entered in the Control
+Center win. Every radio message, with the driver's question, is kept in a journal next to
+the recording.
+
+Instead of one command per value, say `Hey Jeff, ask me for the session info` (German: `Hey Jeff, frag mich nach den Session Infos`). The radio also accepts the common mishearings of that request, such as `asked me about the session`. Jeff then asks one question at a time: session type, race length, lap 1 (`Is lap 1 a formation lap or a lap to the box?`), starting compound, mandatory stops, mandatory compounds and fuel reserve. The microphone opens the moment each question has finished playing (the radio prepares it while the question plays) and listens **8 seconds** for the answer without a wake phrase, so answer right away. Answer with the value only: `race`, `12 laps` or `30 minutes`, `formation`, `box` or `none`, `racing medium`, `two` or `none`, `racing medium and racing hard` or `none`, `2 litres`. Say `skip` (`weiter`) to move on or `stop` (`abbrechen`) to end. While it listens for an answer, the recognition only knows the interview vocabulary, so short answers like `two` or `race` are not misheard as other words. Without an answer, with an unclear one or with one the recognition is unsure of, Jeff asks once more (`Say again. ...`) and then ends the interview. At the end he reads everything back in one line, for example `Copy, race, 12 laps, formation lap first, starting on racing medium, 1 mandatory stop, mandatory racing hard, reserve 2 litres.` The answers take the same path as single commands, including the recording context.
+
+Wake-gated coaching vocabulary is deliberately narrow:
+
+| Request | English | German |
+|---|---|---|
+| Start / stop | `start training` / `stop training` | `Training starten` / `Training stoppen` |
+| Time trial | `start time trial training` | `Zeitfahren starten` |
+| Objective | `objective balanced`, `objective consistency`, `objective pace` | `Ziel ausgewogen`, `Ziel Konstanz`, `Ziel Tempo` |
+| Skill | `focus on braking` or another supported skill | `Fokus Bremsen` or another supported skill |
+| Skip / keep | `skip focus` / `keep focus` | `Übung überspringen` / `Fokus behalten` |
+| Current state | `training status`, `current focus`, `training evidence` | `Trainingsstatus`, `aktueller Fokus`, `Trainingsbelege` |
+
+Supported English/German skills are braking/Bremsen, throttle/Gas,
+steering/Lenken, gear/Schalten, speed/Geschwindigkeit, line/Linie, pace/Tempo and
+consistency/Konstanz. Use `any skill` / `alle Techniken` to remove the constraint. Ambiguous
+coaching requests ask for clarification and do not guess an action. Output stays
+English and uses the shared radio queue; urgent Engineer output has priority.
+
+OBS software mute does not pause listening. A hardware microphone mute
+removes its input signal too. Questions may remain audible through your normal
+broadcast microphone. Radio does not alter OBS sources, microphone filters or
+routing. Deliberately capture the PC output if you want replies in the broadcast.
+
+## Speech and transcription services
+
+Check **Speak answers** in the **Voice** card and choose one **Speech engine**. There is
+no fallback between engines and no silent voice substitution: if the chosen engine
+fails, the text appears without audio. Speech output is English.
+
+**Local Kokoro** is the default. It runs on the relay PC, needs no key and sends nothing to a service. The
+voices are Michael (default), Fenrir, Heart and George. Choose **Install Kokoro voices**
+(`racecast radio provision --kokoro`) once. It downloads about 400 MB: a private Python
+runtime, hash-pinned packages and the model. **Test Kokoro** (`racecast radio smoke
+--kokoro`) measures the model load and the speed. Each synthesis uses about four CPU
+cores at below-normal priority; check OBS and your game under real load before relying
+on it during a broadcast. A long answer plays once it is complete. Intel macOS is not
+supported. The runtime contains GPL components (eSpeak NG, phonemizer), is downloaded
+separately and runs as its own process: see [Third-party licenses](Third-Party-Licenses).
+
+**Google Studio-Q** must be selected deliberately. It uses Google Cloud Text-to-Speech **en-US-Studio-Q**. Configure the
+existing machine setting `RACECAST_GCLOUD_TTS_KEY`. Credentials stay on the relay. Only
+answer text is sent for synthesis.
+
+**Test Google speech** in the **Voice** card (`racecast radio smoke --allow-cloud`)
+makes two configured synthesis requests and measures cold, warm and cached latency
+without playing audio. It incurs normal
+provider usage. Run it deliberately; ordinary tests never make paid calls.
+
+Transcription choices are independent:
+
+- **Local Vosk** is the lightweight default after model provisioning. Recognition
+  can miss free questions, especially in noise. Repeat the wake and question, or
+  use a preset if the transcript is wrong.
+- **Local whisper.cpp** uses its separately installed `whisper-cli`. Run
+  **Install with whisper.cpp weights** (`racecast radio provision --whisper`) to download pinned multilingual tiny
+  weights. Optional machine settings `RACECAST_RADIO_WHISPER_EXE` and
+  `RACECAST_RADIO_WHISPER_MODEL` select an installed executable/model. Synthetic
+  English checks worked with tiny/base; the first German synthetic phrase was
+  unreliable. Verify recognition with your own voice before relying on it live.
+- **Google Speech** requires explicit profile selection and the separate machine
+  key `RACECAST_GCLOUD_STT_KEY`. Only the wake-gated utterance, including at most
+  two seconds of pre-roll, is uploaded. Ambient listening is never uploaded
+  continuously. There is no automatic local/cloud fallback.
+
+Microphone buffers are bounded to 16 seconds and are not written as raw recordings.
+Transcription and synthesis have separate short work budgets. Recognized questions
+and answers stay in bounded volatile session history. Session/context changes and
+relay shutdown invalidate pending work and old playback.
+
+Optional live AI uses the isolated agent chosen in the feature's own card. Its small fact package
+contains the current allowed telemetry and short question context. Busy, missing,
+invalid or late AI leaves deterministic text intact. Numerical claims are checked
+against supplied facts; optional interpretations remain labelled separately.
+Free-question answers use that same validation and agent isolation. A question the
+fixed answers do not cover is acknowledged at once with `Copy, checking.`; the answer
+follows when the agent has it, after up to 60 seconds, and is valid for 30 seconds from
+its arrival. If a lap ended meanwhile, it starts with `As of lap N.` A hung or failed
+agent gives the fixed reply instead. An urgent warning still comes first, and agent
+prose does not enter the deterministic HUD.
+
+## When voice is unavailable
+
+The visible native state distinguishes disabled, paused, listening, transcribing,
+responding and error conditions. Missing models, device permissions, unplugged
+microphones, failed providers or playback do not remove preset text. The service
+retries device/worker failures with bounded backoff. Failed cleanup retains the
+old playback slot until termination succeeds, preventing a second output owner.
+
+When the local recognition is unsure of a wake request, Jeff answers `Say again.` and
+the message shows what was heard as `You asked: ...`. To see what the radio recognised,
+including interview answers, read the relay log (`racecast relay logs`): every
+transcription is one line, for example
+`radio voice heard 'race' (confidence 1.0, interview answer)` or
+`radio voice unsure, heard 'two' (confidence 0.55, wake request)`.
+
+Shared microphone access with OBS/Discord and real acoustic wake accuracy depend
+on the OS, device and environment. Verify them on the producer PC. Synthetic CI
+covers the software lifecycle; live microphone capture, paid-service latency and
+hardware coexistence are separate deliberate checks.

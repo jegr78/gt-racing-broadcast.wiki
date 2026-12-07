@@ -42,17 +42,18 @@ with **no leading blank rows**. Most tabs locate their columns **by header text*
 | [Assets](#assets-tab) | `Assets` | `--assets-tab` | `racecast graphics` / `media` | Links to the broadcast graphics + intro/outro/trailer clips |
 | [Brands](#brands-tab) | `Brands` | — | `racecast brands` | Per-league brand-logo overrides for the HUD (optional) |
 | [Event Notes](#event-notes-tab) | `Event Notes` | `--event-notes-tab` | relay | League-owner notes shown as a modal in the console pages (optional) |
+| [Documents](#documents-tab) | `Documents` | `--documents-tab` | relay | Public document links in the existing Notes dialog (optional) |
 
 ---
 
 ## Overlay tab
 
-The live lower-third values. Read **by label**: column **A** holds the label, and the
-value is the **first non-empty cell from column C onward** (column B is a spacer). In a
+The live lower-third values. Read **by label**: column **B** holds the label, and the
+value is the **first non-empty cell from column C onward** (column A is unused). In a
 league with the write webhook the Director Panel writes the Setup tab and the Overlay
 tab mirrors it with a formula: but the relay only ever **reads** Overlay.
 
-| Label (col A) | Meaning |
+| Label (col B) | Meaning |
 |---|---|
 | `Stint` | Current stint number/label shown on the HUD |
 | `Streamer` | Current commentator name |
@@ -66,17 +67,17 @@ tab mirrors it with a formula: but the relay only ever **reads** Overlay.
 Sample:
 
 ```
-              | (B) |
-Stint         |     | 5
-Streamer      |     | Sample Commentator
-Session       |     | Race: Hour 3
-Round Top     |     | Demo Series: Round 1
-Round Bottom  |     | Germany
-Race Control  |     | GREEN
-Flag          |     | Green Flag
-Teams P1      |     | Sample Team Alpha #11
-Teams P2      |     | Sample Team Bravo #22
-Teams P3      |     | Sample Team Charlie #33
+(A) | (B)           | (C)
+    | Stint         | 5
+    | Streamer      | Sample Commentator
+    | Session       | Race: Hour 3
+    | Round Top     | Demo Series: Round 1
+    | Round Bottom  | Germany
+    | Race Control  | GREEN
+    | Flag          | Green Flag
+    | Teams P1      | Sample Team Alpha #11
+    | Teams P2      | Sample Team Bravo #22
+    | Teams P3      | Sample Team Charlie #33
 ```
 
 The team name and country resolve to a bundled logo/flag by a normalised key
@@ -100,11 +101,14 @@ A header row (row 1) plus one row per team. Columns are located **by header text
 | `Stints` | optional | Dropdown options for the panel's **Stint** field |
 | `Streamers` | optional | Dropdown options for the panel's **Streamer** field |
 | `Session` | optional | Dropdown options for the panel's **Session** field |
-| `Race Control` | optional | Dropdown options for the panel's **Race Control** field |
+| `Race Control` | optional | Dropdown options for the panel's **Race Control** field. `RED FLAG` and `SPLIT` write fixed texts that must be listed here, see [below](#texts-the-product-writes) |
 | `Flag` | optional | Dropdown options for the panel/Companion **race-condition flag** (Green/Yellow/Safety Car/Full Course Yellow/Red/…). Shown color-coded in the HUD; hidden when unset. Distinct from the country flag (which derives from `Round Bottom`/Country) |
 | `Cue Preset` | optional | Quick-cue presets for the director text-cue channel |
 | `BG Color` *(or `BG Colour`/`Background Color`/`Background Colour`)* | optional | Per-team tile background colour: any plain CSS colour (`#C00000`, `rgb(0,80,160)`, `white`); implausible values are ignored |
 | `Text Color` *(or `Text Colour`/`FG Color`/`FG Colour`)* | optional | Per-team tile text colour, same rules as `BG Color` |
+| `Cup Team` | optional | Team-vs-team leagues: the team a driver's entry races for. The [driver dashboard](Driver-Telemetry#dashboard) shows it with the row's `BG Color`, so give every driver of a team the same colour |
+| `Class` | optional | Car class of the entry (e.g. `GT3`, `GT4`). With at least two named classes the [driver telemetry](Driver-Telemetry#classes) ranks each car within its class; an empty cell joins a group without a name at the end |
+| `Class Color` *(or `Class Colour`)* | optional | Colour of the entry's class on the timing screens, same rules as `BG Color`; the first entry of a class with a colour sets it |
 
 Sample:
 
@@ -113,11 +117,29 @@ Teams                  | Number | Brand Key | Stints  | Streamers          | Ses
 Sample Team Alpha #11  | 11     | porsche   | Stint 1 | Sample Commentator | Practice      | GREEN        | Stand by       | Green Flag
 Sample Team Bravo #22  | 22     | bmw       | Stint 2 | Second Commentator | Qualifying    | YELLOW       | Wrap in 30s    | Yellow Flag
 Sample Team Charlie #33| 33     | ferrari   | Stint 3 |                    | Race          | SAFETY CAR   | Throw to break | Safety Car
+                       |        |           |         |                    |               | Red Flag - Race Suspended |   | Full Course Yellow
+                       |        |           |         |                    |               | Driver Swaps |                | Red Flag
 ```
 
 The vocabulary columns (`Stints`/`Streamers`/`Session`/`Race Control`/`Flag`/`Cue Preset`)
 are independent lists: blanks are skipped and duplicates dropped. See
 [Configuration](Configuration#google-sheet-configuration-tab-columns).
+
+#### Texts the product writes
+
+The relay refuses a Setup value that the matching vocabulary column does not list
+(`not in the Configuration vocabulary`). Some buttons write a fixed text, so the column
+must contain it exactly as spelled here:
+
+| Column | Text | Written by |
+|---|---|---|
+| `Race Control` | `Red Flag - Race Suspended` | `RED FLAG` on the Director Panel, the Companion board and the Race Control desk |
+| `Race Control` | `Driver Swaps` | `SPLIT` on the Director Panel and the Companion board |
+| `Flag` | `Green Flag`, `Yellow Flag`, `Safety Car`, `Full Course Yellow`, `Red Flag` | the Companion flag buttons |
+
+A missing text does not stop the rest of the press: the Standby Cover or the Splitscreen
+still switches, only the banner or flag write fails with that error. Clearing a banner
+needs no entry. The template's `Configuration.csv` lists all of these.
 
 The canonical flag states ship default HUD colors: `Green Flag`, `Yellow Flag`,
 `Double Yellow`, `Safety Car`, `Full Course Yellow`, `Code 60`, `Red Flag`,
@@ -142,6 +164,8 @@ are found by name; without one, fixed positions apply (**A** = URL, **B** = Stre
 | `URL` | A | The stint's live stream: a `youtube.com`/`twitch.tv` URL, or a bare YouTube channel id (`UC…`, public `/live` only), or `local:` for a stint read from the producer machine's capture card ([local capture stint](Relay-Mode#local-capture-stint)) |
 | `Streamer` *(or `Name`)* | B | Commentator name (matched to the Crew/Configuration roster) |
 | `Stint` | C | Stint label shown on the HUD (optional) |
+| `Laps` | none | Lap count of that stint lobby on GT7's counter (optional, header mode only). Race Control sees and changes each stint's count on the desk: the relay uses a desk change at once and writes it into this cell in the background (Apps Script v8). The desk shows the lobby on air against its count, and the last row's count finishes the [driver telemetry race](Driver-Telemetry#race-order-and-gaps) when the leader completes it in the final lobby; empty falls back to `racecast event race --laps`. With [classes](Driver-Telemetry#classes) it is the lap count of the first class |
+| `Laps <Class>` *(e.g. `Laps GT4`)* | none | Lap count of that class in this row's stint lobby, on GT7's counter (optional, header mode only, 1 to 999), one per class. Fill it in every stint row, like `Laps`; the first class of the overall order reads `Laps` for its race lap count, and its own cell only for the lobby lap on the desks. Race Control sees and changes each stint's class count on the desk under **Race → Stint laps**: the relay uses a change at once and writes it into this cell in the background (Apps Script v9). The desks and the cockpit show each class's lap of the lobby on air against it; in the final lobby it also gives the class header its lap count |
 
 Sample:
 
@@ -294,14 +318,15 @@ The roster behind the `/console` crew roles. Header row in row 1, located **by t
 | `Commentator` | Can use the Commentator Cockpit (also implied by a Schedule entry) |
 | `Director` | Reaches the Director Panel via `/console` |
 | `Producer` | Can take over / produce |
-| `Race Control` *(or `RC`)* | Reaches the read-only race-control desk |
+| `Race Control` *(or `RC`)* | Reaches the Race Control desk (red flag, driver race data, crew chat) |
 | `Discord` | Discord username for the `/console` login match |
+| `Race Engineer` | Reaches the Race Engineer desk once the producer allows it (producers inherit it) |
 
 ```
-Name               | Commentator | Director | Producer | Race Control | Discord
-Sample Commentator | TRUE        | FALSE    | FALSE    | FALSE        | sample_caster
-Sample Director    | FALSE       | TRUE     | TRUE     | FALSE        | sample_director
-Sample Marshal     | FALSE       | FALSE    | FALSE    | TRUE         | sample_marshal
+Name               | Commentator | Director | Producer | Race Control | Discord         | Race Engineer
+Sample Commentator | TRUE        | FALSE    | FALSE    | FALSE        | sample_caster   | FALSE
+Sample Director    | FALSE       | TRUE     | TRUE     | FALSE        | sample_director | FALSE
+Sample Marshal     | FALSE       | FALSE    | FALSE    | TRUE         | sample_marshal  | FALSE
 ```
 
 Roles are additive (a person can hold several). Without a Crew tab, commentators still
@@ -545,7 +570,7 @@ Cupra   | https://drive.google.com/file/d/<ID>/view?usp=sharing
 
 ## Event Notes tab
 
-**Optional.** League-owner notes shown as a toggleable `📋 Notes` modal in the Director Panel, Commentator Cockpit, and Race Control desk. The tab is read-only / admin-owned, the league owner maintains it directly in the Sheet per event, and it is never written from the consoles. If the tab is absent or contains no notes, the modal button self-hides.
+**Optional.** League-owner notes shown through the existing **Notes** button in the Director Panel, Commentator Cockpit, Race Control and Race Engineer desks. Its dialog separates **Notes** and **Documents** into two tabs, keeping one entry in the desk header. The league owner maintains the read-only Sheet tabs. When both lists are empty, the button hides.
 
 Header row in row 1, three columns:
 
@@ -562,7 +587,26 @@ Pit Strategy   | Box on even hours for driver swap      |
 Weather        | Rain expected after hour 2             | Info
 ```
 
-The relay reads this tab via `--event-notes-tab` (default `Event Notes`). Disable the modal with `--no-event-notes`, or a custom `--sheet-csv-url` also disables it (same as the Channel and Crew tabs).
+The relay reads this tab via `--event-notes-tab` (default `Event Notes`). Disable this reader with `--no-event-notes`; document links remain independent. A custom `--sheet-csv-url` disables both readers, like the Channel and Crew tabs.
+
+## Documents tab
+
+**Optional.** Public document references, kept separate from broadcast graphics and media. Use two header-located columns:
+
+| Column header | Required? | Meaning |
+|---|---|---|
+| `Title` | yes | Link label, such as Rulebook or Event Document; `Name` and `Label` also work |
+| `URL` | yes | Public HTTP(S) link; `Link` also works |
+
+Google Docs share links, published Google Docs HTML links and PDF URLs are all ordinary links. Clicking one opens the original in a new browser tab. The relay reads only this Sheet list; it never downloads or converts the documents. Blank/incomplete rows and unsupported URL schemes are skipped. Sheet order is retained.
+
+Use **Notes → Documents** in any crew desk. If only documents are configured, the same Notes button opens that tab directly. Existing notes-only Sheets keep working. An empty tab shows its empty-state message. The dialog supports keyboard tab switching and Escape to close.
+
+![Existing Notes dialog with separate Notes and Documents tabs](images/event-info-documents.png)
+
+The default tab name is `Documents`, configurable with `--documents-tab`. `--no-documents` disables only document links. Edits are picked up on the normal Sheet/dialog polling cycle. A temporary network failure retains the last received list.
+
+Start with [Documents.csv](https://github.com/jegr78/gt-racing-broadcast/blob/main/src/docs/sheet-template/Documents.csv), then replace its placeholders with your public links. This tab needs no Sheet write-back script changes.
 
 ---
 
