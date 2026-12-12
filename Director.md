@@ -76,11 +76,11 @@ Where each bus lives:
 
 | Bus | What's on it |
 |---|---|
-| **PGM** (live column) | one-press program looks: `STINT`, `SPLIT`, `INTERVIEW`, `STANDBY`, `INTRO`, `OUTRO`, `TRAILER`, `INTERMISSION`, `RED FLAG` (same behavior as the Companion combos below), then `LIVE TIMING`, see [Live timing on air](#live-timing-on-air) |
+| **PGM** (live column) | one-press program looks: `STINT`, `SPLIT`, `INTERVIEW`, `STANDBY`, `INTRO`, `OUTRO`, `TRAILER`, `INTERMISSION`, `RED FLAG` (same behavior as the Companion combos below) |
 | **FEEDS** (Troubleshoot) | **`ARM A/B` / `STOP A/B`** per feed (manual arm only), per-feed reloads, `RESET A/B → LIVE` (reconnect OBS to one feed, see [Dropping a backlog](#dropping-a-backlog)), POV reload/stop, `FEEDS → STINT…` |
 | **HUD** (HUD area) | the Stint label, Streamer, Session and Race Control dropdowns, they update the HUD live and write back to the Setup tab |
 | **Intermission** | live Chat visibility in Endurance and Solo, Webcam/Capture in Solo, and **Restore saved defaults**. Reads actual OBS item state and targets Intermission even while another scene is on air. Audio and Program PiP stay unchanged |
-| **Overlays** (live column) | picture-in-picture toggles: `POV`; in solo also `WEBCAM` and, for a POV profile, `TELEMETRY`, plus the `REC` recording key (solo POV) |
+| **Overlays** (live column) | picture-in-picture toggles: `POV`; in solo also `WEBCAM` and, for a POV profile, `TELEMETRY`, plus the `REC` recording key (solo POV); then `LIVE TIMING` and, in qualifying mode, `QUALI RESULT`, see [Live timing on air](#live-timing-on-air) |
 | **Raw scenes** (Troubleshoot) | scene switches without audio (the audio stays as it is) |
 | **TRANS** (live column) | transition selector for the next scene switch. **Cut**, **Fade** (default), or **Stinger** |
 | **GFX** (Graphics area) | graphics toggles (HUD, standings, schedule, results, weather, covers) |
@@ -164,7 +164,7 @@ are display-only.
 
 ### Live timing on air
 
-**LIVE TIMING** on the PGM bus puts a full-screen timing table over the program: every
+**LIVE TIMING** in the Overlays card puts a full-screen timing table over the program: every
 car by overall position with class badge and class position, brand, number, driver and
 team, laps, gap, interval, last lap, best lap and pit stops. It covers the feeds, the
 tower, the HUD and the graphics, while the feed audio stays on air. It shows the same
@@ -197,6 +197,35 @@ it back on air. While another scene is the program the key stays unlit, and a pr
 back with the table. A collection imported before the table existed answers with
 re-import advice, see [OBS setup](OBS-Setup#the-live-timing-table). The Companion button
 `LIVE TIMING` on page 3 does the same as the key.
+
+**The qualifying result.** In qualifying mode a **QUALI RESULT** key sits under LIVE
+TIMING. It turns the table from the live segment ranking to the qualifying result, and
+one press also puts the table on air the way LIVE TIMING does. The table then shows one
+result page at a time and turns to the next every 15 seconds, starting with the first.
+Each class follows the order of its first segment, and its pages come in this order:
+
+1. one page per segment that has times, ranked by that segment's best laps;
+2. one page per stage that ran several groups side by side, titled by their labels, for
+   example `Q1 A + Q1 B`;
+3. `Qualifying result`: the knockout ranking that also orders the
+   [starting grid](Driver-Telemetry#starting-grid).
+
+With several classes each title starts with the class name. Without a segment plan
+there is one page, the best lap of each team across the segments. A page names the team,
+its time and the gap to the page's P1. On the result page a car knocked out earlier keeps
+the time that placed it, and its gap counts from the best time of its own stage, so the
+best Q1 knockout shows none, like a car the plan did not place. The result page marks no
+best time as the fastest. A page longer than
+the frame splits as above, and the header shows the page title and `n/m`.
+Pressing the key again goes back to the live ranking and leaves the table on air.
+LIVE TIMING off hides the table and ends the result too, so the next QUALI RESULT press
+puts the result on air again. Before the picked layout has a stored qualifying lap the
+key refuses with a toast and stays dark. The relay keeps the switch, so a reloaded panel
+or a second director sees the lit key. It ends when the relay leaves qualifying mode, a
+new event starts or the relay restarts. Nothing shows the result by itself: you decide when qualifying has
+ended. The [public live timing](Driver-Telemetry#public-live-timing) page offers the same
+pages while the key is on. Race Control and the commentators cannot press it; the press
+is logged with your name. There is no Companion button for it.
 
 **At the race end the relay shows it by itself.** The delayed race reaches `finished`
 when every car is through or a desk pressed **Finish**. If **Stint** or **Splitscreen** is
@@ -279,6 +308,18 @@ been connecting for more than ~30 seconds the line turns amber and warns
 `stream may not be live yet`: usually the streamer simply hasn't started;
 the exact error from the producer's machine is appended when there is one.
 The POV feed joins the line while it is connecting or serving.
+
+A serving YouTube or Twitch feed's line also shows its **feed offset**, e.g.
+`A · serving stint 3 (since 1:32:08) · feed offset ~7.9 s`: how far the program picture
+of that feed runs behind the moment the platform received it. The relay reads the time
+the platform stamps in the stream's playlist every few seconds and adds the delay OBS
+plays the feed with. The commentator's own capture, encoding and upload come on top and
+are not in the number, so the picture is later than the race by at least this much.
+Local stints show no offset. The timing tower on air follows the offset of the feed on
+air, so its rows match the picture; on a change to a feed with another offset it moves
+by at most a quarter second per second, a gap above 7.5 s it jumps. **Sync tower** in
+the Dashboard area adds the part the estimate cannot see, see
+[Driver Telemetry](Driver-Telemetry).
 
 A feed pill turns amber with **`ULL`** (`A S3 · LIVE · ULL`) when the commentator's
 YouTube stream runs in *ultra-low latency*: its HLS segments are 1 s long, and such
@@ -404,12 +445,14 @@ connection line sits under **Troubleshoot**. In short:
 - in endurance, rejoin marks and a change override per team
 - in qualifying, the segment's ranking in place of the race order: best lap, gap to P1,
   interval to the car ahead and last lap, grouped by class with
-  [classes](Driver-Telemetry#classes)
+  [classes](Driver-Telemetry#classes); between two segments of a plan the entrants box
+  of the next advance segment, the same as on the Race Control desk
+  ([confirming who advances](Driver-Telemetry#confirming-who-advances))
 - with [classes](Driver-Telemetry#classes), the order grouped by class with each class's
   lobby lap, and a lap count per class (in endurance per stint under **Stint laps**)
 - the [driver dashboard](Driver-Telemetry#on-air-and-in-the-cockpit): **Show
-  dashboard** / **Hide dashboard** puts it on air (Director Panel only), the delay in
-  seconds, the fastest lap with **Clear fastest lap** and a form to set it (with
+  dashboard** / **Hide dashboard** puts it on air (Director Panel only), the **Tower
+  delay** and the **Public delay** in seconds, the fastest lap with **Clear fastest lap** and a form to set it (with
   classes, a class selector narrows both to one class's lap), and
   qualifying corrections per entry: **Set time**, **Add lap** (one completed lap, as
   GT7 would send it, also for an entry whose driver does not send), **Delete time** (for
@@ -433,10 +476,13 @@ it only signals the last lap, the last GT7 lobby decides when the race ends.
 With a league event loaded from the league service, the **Race** area shows a **League
 service** card under the race desk. The relay sends the race's result when it finishes;
 the card shows what the service answered and **SEND AGAIN** sends it once more after a
-correction (it replaces the draft). The select is the current race: the next race
-becomes current when a new race starts counting after the finish. Picking a race by hand
-names the next race to send. After the event's last listed race the card says that no further
-result is sent. When the service returns a result graphic, the card shows it;
+correction (it replaces the draft). The select is the current race, and only you change
+it: picking a race puts that race's league graphics in their slots and names the next race
+to send. When the lobby finishes again on a race that already has a result, nothing is sent
+until you choose: **SEND AGAIN FOR** the current race replaces its draft, **SEND AS** the
+next race sends the finish there and makes it current, **DISCARD** sends nothing (a later
+**SEND AGAIN** sends the current race's result as it was sent, not the discarded finish). The race
+select waits for that choice. When the service returns a result graphic, the card shows it;
 **USE AS RACE RESULTS** copies it over the Race Results graphic and the **RACE RESULTS**
 key then puts it on air. The graphic never goes on air by itself.
 
@@ -547,7 +593,7 @@ switch button (**switch → QUALIFYING** / **switch → RACE**): see
 [Qualifying](#director-panel-qualifying). The body follows the mode: in **race**
 mode it shows the Schedule tab entries (one per stint: **Streamer** + **Stint**
 label dropdowns + stream URL; rows currently assigned to a live feed are marked A
-or B); in **qualifying** mode it shows the single Qualifying row instead. The
+or B); in **qualifying** mode it shows the Qualifying tab's rows instead. The
 **POV** URL field sits below and is shown in **both** modes (POV is a separate,
 mode-independent feed). The Streamer and Stint dropdowns draw from the **same**
 Configuration vocabulary as the HUD row dropdowns, so a row's values can never
@@ -599,16 +645,28 @@ block, not a separate one:
 
 - The Schedule header's single **switch → QUALIFYING** / **switch → RACE** button
   switches the relay's *active schedule*. In qualifying mode the relay serves the
-  **Qualifying** sheet tab on **Feed A** (Feed B idles: there is only one
-  stream), so OBS needs no scene change, and the mode chip turns **QUALIFYING**.
+  **Qualifying** sheet tab like the race schedule: the first segment on **Feed A**,
+  the next one waiting on **Feed B** (with a single row Feed B idles), so OBS needs
+  no scene change, and the mode chip turns **QUALIFYING**.
   The switch re-points the feeds (it interrupts a running pull, so it is a
   between-session action, like the FEEDS → STINT takeover, and asks for
   confirmation) and, on switch, the HUD's Streamer + Stint label follow the
   qualifying row: same mechanism as a race handover.
-- In qualifying mode the body shows a single editor row (**Streamer** + **Stint**
-  dropdowns from the Configuration vocab + stream **URL**) that writes the
-  **Qualifying** tab, in place of the race rows. CLEAR empties the row. The POV
-  row stays available in both modes.
+- In qualifying mode the body shows one editor row per Qualifying-tab row, one per
+  segment in running order (**Q1**, **Q2**, …): **Streamer** + segment label
+  dropdowns from the Configuration vocab + stream **URL**, the row's live badge
+  (**A** while it is on air) and the same **SAVE**, **SYNC NOW** and **IN RELAY**
+  states as the race rows. **+ ADD ROW** adds a segment below the last one, and
+  **CLEAR URL** removes only the stream link. Two read-only cells show the row's
+  **Class** and **Entrants** from the Sheet, with the error of a broken
+  [segment plan](Sheet-Template#qualifying-tab) below them; edit them in the
+  Sheet. An advance segment's row adds **AWAITING RC** until Race Control
+  [confirms its entrants](Driver-Telemetry#confirming-who-advances), then
+  **CONFIRMED** with the number of teams.
+- **NEXT** shows in qualifying while a next segment exists and puts it on air. When
+  that segment is an advance segment Race Control has not confirmed yet, NEXT first asks
+  `Race Control has not confirmed the <segment> entrants yet. Go on air anyway?`; the
+  relay itself never holds NEXT back. The POV row stays available in both modes.
 
 The relay can also be brought up directly in qualifying mode with
 `racecast event start --qualifying` (or `racecast relay start --qualifying`).
@@ -736,7 +794,7 @@ stay dark and light up while their graphic is on air.
 | Row | Buttons |
 |-----|---------|
 | **Flag** | `FLAG GREEN`, `FLAG YELLOW`, `SAFETY CAR`, `FCY` (Full Course Yellow), `RED FLAG`, `CLEAR FLAG`, each sets (or clears) the colour-coded **race-condition flag** HUD element (`/setup/set/flag/<state>`, `CLEAR FLAG` → `/setup/clear/flag`). The flag's vocabulary comes from the sheet's Configuration **Flag** column; these buttons cover the canonical states |
-| **Live timing** (end of the Flag row) | `LIVE TIMING`: the PGM bus key's toggle (`/obs/live-timing/toggle`, see [Live timing on air](#live-timing-on-air)). The button does not light |
+| **Live timing** (end of the Flag row) | `LIVE TIMING`: the panel key's toggle (`/obs/live-timing/toggle`, see [Live timing on air](#live-timing-on-air)). The button does not light |
 | **Flag Gfx** | `GFX GREEN`, `GFX YELLOW`, `GFX SC`, `GFX VSC`, `GFX RED`, `GFX CLEAR`: toggles a full-screen flag-status **graphic overlay** in the Stint and Splitscreen scenes, or in Program in solo (`/obs/flag/set/<key>`, `GFX CLEAR` → `/obs/flag/clear`). Exactly one is active at a time; pressing a new one hides the previous. These are the *graphic* alternative to the Flag row above, the two controls are independent |
 | **League widgets** (end of the Flag Gfx row) | `LEAGUE WIDGET 1`, `LEAGUE WIDGET 2`: show or hide the first and second widget of the loaded league event (`/league/widget/<n>/toggle`), like **SHOW**/**HIDE** in the Director Panel's League service card. Without a loaded event or that many widgets the key does nothing |
 | **Info + grid** | `Weekend Info`, `Race Info`, `Next Event`: pre-race full-screen Stint graphics, each an independent toggle like Standings, plus `Starting Grid`, the full starting-grid board |

@@ -75,7 +75,7 @@ so the race controls never scroll away:
   (requests with Approve and Reject, approved drivers, readiness, senders with Move and
   Disconnect), **Corrections** (DNF and Undo DNF, a DC recorded by hand, rejoin and driver change, estimates,
   corrections, driver names, fastest lap), **Qualifying** (Set time, Add lap, Delete
-  time), **Dashboard** (delay and tyres), **Graphics** (flag graphic, graphics,
+  time), **Dashboard** (tower and public delay, tyres), **Graphics** (flag graphic, graphics,
   schedule), **Note** (note to commentator), **Setup** (track layout, invite and timing
   links, race recording, race timer) and **Troubleshoot** (the relay connection). A dot
   marks an area that needs attention, e.g. `3 waiting` on Drivers or an open disconnect
@@ -124,7 +124,7 @@ so the race controls never scroll away:
   Details: [Race Timer](Race-Timer).
 - **Selected area** (middle) and the **chats** (right): crew chat above the broadcast chat.
 
-![Race Control desk: area navigation, the live column with program preview, on-air line and race controls, the race order in the Race area, and the crew and broadcast chats](images/console-race-control.png)
+![Race Control desk: area navigation, the live column with program preview, on-air line and race controls, the race order in the Race area, and the track map above the crew and broadcast chats](images/console-race-control.png)
 
 The schedule marks the stint on air with **ON AIR** and the stint already loaded on the
 other feed with **NEXT**, each with its feed letter. The **Track layout** card shows the
@@ -138,6 +138,7 @@ Standby Cover, sets the HUD banner *Red Flag - Race Suspended* and holds the rac
 it says when the cover or the banner could not be set. **Restart released** lowers the
 cover when this desk raised it and puts back the banner its RED FLAG replaced (empty if
 there was none); a cover or banner the director raised stays until the director lowers it.
+Its message names a cover this desk did not raise, and in red a cover or banner it could not lower.
 The relay saves which cover and banner this desk raised, so Restart released still lowers
 and clears them after a relay restart. From RED FLAG until the
 live gaps return after Restart released, the Race area shows the restart panel first:

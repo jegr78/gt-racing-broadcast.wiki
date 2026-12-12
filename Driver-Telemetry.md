@@ -20,7 +20,8 @@ day you only get your command from the invite page below.
 
 1. Open the invite link the producer shares for the event.
 2. Pick your entry and, in an endurance race, your stint. In qualifying the list offers
-   the qualifying segments, in the race only the stints.
+   the qualifying segments, in the race only the stints. With a
+   [segment plan](#qualifying-segments) it offers only your entry's segments.
 3. Type your name (up to 24 letters, digits, spaces, `_ . -`; your PSN Online ID fits) and
    press **Get my sender command**.
 4. Pick the device the sender runs on. The page preselects the one you opened it on and
@@ -45,6 +46,31 @@ The code works for the whole event once approved, also after a relay restart. Wh
 producer renews the invite link, open the new link and register again. Every approval
 starts over.
 
+
+## Qualifying segments
+
+A qualifying event can run in several segments one after another, such as two Q1
+groups and a Super Pole. The league lists them as rows of the Sheet's
+[Qualifying tab](Sheet-Template#qualifying-tab), and each row's optional `Class` and
+`Entrants` cells say who drives it. In an endurance event in qualifying mode the invite
+page then offers each entry only its own segments:
+
+- a segment without `Class` and `Entrants` is open to every entry;
+- a `Class` limits it to the entries of that class;
+- a group name such as `A` limits it to the entries whose Configuration `Quali Group`
+  is `A`;
+- an advance rule such as `top 7 of Q1 A, Q1 B` opens it only to the entries Race
+  Control [confirmed](#confirming-who-advances) as advancing from those segments. Until
+  then nobody can sign up for it, and sign-up opens with the confirmation.
+
+An entry without a segment sees a note in place of the segment list. A registration for
+a segment the entry does not drive is refused with `your team does not drive <segment>`.
+When the Configuration's `Quali Driver Change` says `no`, a team keeps the driver of its
+first segment: a later segment refuses another name with `your league keeps one driver
+per team through qualifying: <name> drove <segment>`. The names are compared ignoring
+case and extra spaces, and a rejected registration does not count. In the race, and in
+qualifying without the two columns, sign-up works as before.
+
 ## New event or continued event
 
 **Start event** (`racecast event start`) decides whether it starts a new event or
@@ -68,6 +94,21 @@ stint from the running relay, or from the event's record when the relay no longe
 answers, and says `resuming stint 5`. A relay in qualifying mode comes back in
 qualifying mode instead (`resuming qualifying mode`); when it no longer answers, the
 event's record decides, which follows a live mode switch within a second. The Part pointer survives a restart on its own.
+
+The running race survives a relay restart too. Every second the relay keeps each team's
+and each car's counting state in the event's race recording, and a restarted relay
+takes it back before the first car sends: the distance across every stint lobby, the
+pit stops, the active car and its driver, the stint lobby and stint laps, the tyre log
+and the counted laps. The cars then count on from their own GT7 counters, as after a
+short gap in their data. The gaps come back once each car has passed where the car
+ahead of it was. What happened while the relay was down, such as a pit stop or a driver
+change, the race reads only from the cars' data after the restart; Race Control
+corrects anything it missed by hand. A running estimate and the lap a car was on when
+the relay stopped are not kept. A race reset, a new event and another layout leave
+nothing to take back. A finished race comes back finished, with its classification and
+its gaps, and the finish does not count again: the league result is not sent a second
+time and the live timing table is not put on air again. A correction or a retirement
+after the restart clears the kept gaps, since they no longer match the result.
 A relay whose schedule is empty takes the stint from the event's record too. The feeds
 start stopped, as on every relay start with manual arm. `--stint N` sets the stint by
 hand and means a race stint, so it ends qualifying unless `--qualifying` is given as well. On a relay that runs without an unstopped event (none, or one
@@ -297,6 +338,20 @@ To try it without a race, start the sender without `--url` and `--code`, for exa
 uploads nothing. The numbers come from your PlayStation as usual, so a practice session
 in GT7 fills the page. To send to an event from there, paste the invite page's command under
 **Settings**, **Event**.
+
+Running the invite page's command while the practice sender still runs does the same: the
+new start finds the running sender through its dashboard on this device, hands it the
+event and ends with a note. Dashboard, apps and forwarding stay as they are; options of the
+new command line apart from `--url` and `--code` do not apply, and the note lists them. A
+sender that already sends to an event is not taken over, so a second driver's code on a
+shared device cannot replace it by accident.
+
+- `--stop` stops the sender that runs on this device.
+- `--replace` stops it and starts the new command in its place, with that command's options.
+
+When a port is taken, the sender says whether a racecast sender holds it, with these two
+hints, or another app. It finds a running sender only on its dashboard port, so a sender
+started with `--no-dashboard` or another `--dashboard-port` is not found.
 
 The dashboard reads the packets on your device only. Nothing of it goes to the relay,
 and it does not slow the upload: the sender decrypts about every third packet for the
@@ -563,17 +618,20 @@ While the race waits for its start, the tower, the public timing page, the desks
 
 - **From qualifying.** While the relay runs in qualifying mode (in solo too, through
   the Director's mode switch) with a track layout picked, it saves each car's best lap per layout in
-  `runtime/<profile>/qualifying-result.json`. With several segments, such as Q1 and Q2,
-  each car keeps its best time across them; a schedule without stint labels names every
-  segment the same, so they share one set of times. Race Control's corrections count,
+  `runtime/<profile>/qualifying-result.json`. Without a
+  [segment plan](#qualifying-segments) each car keeps its best time across the
+  segments; a schedule without stint labels names every segment the same, so they share
+  one set of times. With a plan the result stores the plan and ranks by it, see
+  [Qualifying knockouts](#qualifying-knockouts). Race Control's corrections count,
   and a deleted time leaves the result. Within one segment the saved time follows the
   tower's, so after a relay restart a slower re-run replaces a faster saved time. A
   relay restart mid-qualifying otherwise adds to the saved result. Without a picked layout nothing is saved and the qualifying note on
   the desks says so. The result outlives Stop event of the qualifying event and the
   race event's Start event. A fresh qualifying event and Stop event of a race event
   clear it.
-- **The grid** takes the timed cars of the race's layout in qualifying order, then
-  every other roster entry in roster order. Without a qualifying result on that layout
+- **The grid** takes the timed cars of the race's layout in qualifying order, and with a
+  segment plan a finalist without a time in its place, then every other roster entry in
+  roster order; with a plan each of those closes its own class. Without a qualifying result on that layout
   the grid is the roster order. A car retired before the start keeps its grid place.
 - **On the desks.** The **Starting grid** box in the Race area of both desks lists the
   grid with each car's qualifying time and a pill for its source: `Qualifying` or `No
@@ -588,8 +646,70 @@ While the race waits for its start, the tower, the public timing page, the desks
   shows the grid order without times. The public page then reads `Starting grid` and
   adds a `Quali` column; a [timing host](#hosted-live-timing-optional) deployed before
   this shows the column only after a redeploy. The live timing table's gap reads `Pole`
-  for the fastest qualifying time and counts the others from it. Under a red flag the
+  for the first car on the grid with a time and counts the others from it. After a
+  knockout each car's gap counts from the fastest time of its own stage and class: the
+  Q1 knockouts count from the best of them, who shows no gap, and a car the plan did not
+  place shows none either. Under a red flag the
   times hide like the gaps.
+
+### Qualifying knockouts
+
+With a [segment plan](#qualifying-segments) the qualifying result follows the plan's
+stages. A segment without an advance rule is stage 1 of its class; a `top N of ...`
+segment is one stage after the deepest segment it names.
+
+- Segments of one stage, such as `Q1 A` and `Q1 B`, combine by lap time.
+- A later stage orders only the teams that reached it. A team out in a later stage ranks
+  ahead of every team out earlier, by its time in the stage where it went out. With Q1
+  for 14 teams and a Super Pole for the top 7, the Super Pole orders places 1 to 7 and
+  Q1 fixes 8 to 14. Q1, Q2 and Q3 knockouts work the same way.
+- Who reached a stage: the teams Race Control [confirmed](#confirming-who-advances),
+  else the top N times of the named segments combined. A lap of a team that did not reach
+  a segment does not count; a team with times only there, such as one Race Control
+  withdrew after it drove, follows the planned teams by its best time.
+- A team that reached a segment and set no time there ranks last of that segment's
+  teams. Several such teams keep their order from the stage before.
+- Equal times: the time set first wins. This is the tool's default for leagues. The
+  relay records when each time was set: the moment its lap was driven when that lap is
+  the best, else when the relay first saw the time, also before a late layout pick. Two
+  times with the same moment fall back to the entry name.
+- Each class ranks within its own segments, so a class's advance rule names segments of
+  that class. The grid lists the classes in the order of their first segment in the
+  Qualifying tab. That order is the tool's choice; the league sets it by the row order.
+- A shared Q1 without a `Class` can feed class finals: `SP GT3` with `Class` `GT3` and
+  `top 2 of Q1` takes the top 2 GT3 cars of Q1, by each entry's roster class. The class
+  final orders its cars ahead of the rest of that class, which keep their Q1 order. The
+  classes follow the row order of their finals; cars of a class without a final follow
+  by their Q1 time.
+- The result keeps the plan it ranked with, so the grid after Stop event is the one the
+  desks showed, even when the Sheet changes later. The grid's qualifying time is the
+  time that placed each car, none for a finalist without a time. A result saved before
+  the plan existed ranks by best lap as before.
+
+### Confirming who advances
+
+Between two segments of a plan, the **Qualifying** area of both desks shows a box for
+each advance segment that follows the segment on air, such as **SP entrants** while Q1
+runs or after it ended. It shows nothing in the race, without a segment plan and once
+that segment is on air.
+
+- The box lists the proposal: the top N times of the named segments combined, ranked
+  like the [knockouts](#qualifying-knockouts), each team pre-checked. Without a saved
+  time the list is empty and Race Control adds the teams by hand.
+- Race Control unchecks a team or adds one of the segment's class with **Add a team**,
+  for example after a penalty. A list that differs from the proposal shows **differs
+  from proposal**.
+- **Confirm SP entrants** stores the list. Only then can the confirmed teams sign up for
+  the segment, and the Director Panel shows the segment as confirmed. The box then reads
+  **Confirmed by** and the person, with **Change** and an armed **Undo** that withdraws
+  the confirmation and closes sign-up again.
+- Every confirmation and withdrawal is audited with the person's identity.
+- The list is stored with the layout's qualifying result, so it survives a relay restart
+  and ranks the result. Without a picked layout the relay keeps it in memory only and
+  the box says so; once the layout is picked, the list moves to that layout's result
+  if it has none of its own. A new qualifying event clears it.
+
+The confirmation never moves the stream: the Director puts the segment on air with NEXT.
 
 ### Classes
 
@@ -689,10 +809,27 @@ It never carries connection ids, corrections or who made them.
   track layout; the next [new event](#new-event-or-continued-event) or a race reset clears it. A lap faster than the
   line allows at 120 m/s never counts. Race Control and the director can clear or set it
   (`POST /drivers/race/fastest`, with an optional `class` for one class's lap).
-- **Delay**: the event setting holds the dashboard, and the stint it shows, back by up to
-  120 seconds to match the commentator feed on air. Race Control and the director keep
-  the live race. **Show dashboard**, **Hide dashboard** and the display switches act at
-  once, never after the delay.
+- **Delay**: each audience gets its own. The on-air dashboard, the stint it shows and the
+  on-air live timing table follow the [feed offset](Director#status-strip-and-feed-health) of the
+  commentator feed on air, so they match its picture. On a feed change the delay glides
+  at most a quarter second per second toward the new offset, a gap above 7.5 seconds
+  jumps. **Tower delay** (up to 120 seconds) is used while the feed on air has no offset:
+  a local stint, a solo event or a feed that does not serve yet. The Dashboard area says
+  which one the tower uses. The estimate leaves out the commentator's own capture and
+  upload, so the director can sync it: pick a car under **Sync tower** and press it the
+  moment that car crosses the line in the program picture. The relay knows when it saw
+  that crossing, so the time since then is the feed's whole offset; the difference to the
+  estimate is kept for the stint row on air and the tower follows the estimate plus it.
+  It belongs to that row's stream link and is dropped when the row gets another one or a new event starts;
+  **Clear sync** drops it by hand. Race Control sees the sync but cannot press it. **Public delay** does the same for the public timing page, a
+  timing host and the league widgets there; it defaults to 30 seconds so the page never
+  shows a pass before the stream does. While the league's own broadcast from the Channel
+  tab is live, the relay reads its playlist every 30 seconds and the Dashboard area names
+  its latency under the delays: the public delay should be at least the tower's delay
+  plus that latency plus 5 seconds of buffer, and the line turns amber when it is lower.
+  It only advises; the public delay stays what you set. Race Control, the director and the Commentator
+  Cockpit keep the live race. **Show dashboard**, **Hide dashboard** and the display
+  switches act at once, never after a delay.
 - **Qualifying**: in qualifying mode the dashboard ranks the running segment by GT7's
   best lap. Each row carries the best lap, the gap to P1, the interval to the car
   ahead (both from the best laps) and the last lap GT7 reported. A best or last lap set
@@ -777,7 +914,8 @@ It never carries connection ids, corrections or who made them.
 - **Live timing table**: beside the tower the director can put a full-screen table of
   the same delayed data on air, which the relay also shows by itself at the finish, see
   [Live timing on air](Director#live-timing-on-air). It shows every car with the best
-  lap column, on the grid each car's qualifying time and gap to pole.
+  lap column, on the grid each car's qualifying time and gap to pole. At the end of
+  qualifying the director's **QUALI RESULT** key turns it to the qualifying result pages.
 - **On air only when switched on.** The page stays empty until the race settings say
   `visible`; a new install starts off air. The director puts it on air with **Show
   dashboard** in the panel's **Race** area (Dashboard tab); Race Control cannot, because it
@@ -791,6 +929,22 @@ It never carries connection ids, corrections or who made them.
   the public timing page always show both, without fuel for a car that sends no live
   data (`EST`, `No data`, `DC`, `DNF`); both mark a finished car with a chequered
   flag next to its final gap, which stays when the car parks or its sender goes quiet.
+- **Tyre sets**: the desks count each team's sets per compound, for
+  example `RM 2 · RH 1`, in the **Sets** column of the race table and the Tyres section;
+  the cockpit shows the counts as rings in the compound colours. The start set counts under the compound set for
+  the start, each driver change in a new lobby counts one set of the compound set there,
+  and a red flag restart counts one set for every car when Race Control leaves
+  **Restart tyres: new set** next to the restart mode, none for **same set**; a restart
+  straight into the next stint counts no extra set for the lobby change. A confirmed DC
+  uses up the set on the car: its rejoin counts a new set like a driver change, under
+  the compound set while the team was out, and a red flag in that stint follows the
+  restart tyres setting. A pit stop
+  counts only once a desk confirms it: setting the compound after the stop, or
+  **Tyres changed**, counts one set, also for the same compound again (`RS` to `RS`);
+  **No change** counts none. Until then the stop shows **Pit stop: tyres?** in its
+  row and a `?` next to the count. The counts survive a relay restart, a race reset
+  clears them, and they show in the race review and the post-event report, never on
+  the public timing page, the league timing host or the league service.
 - **Corrections** from both desks: clear or set the fastest lap, and in qualifying set
   or delete an entry's time or add a lap (**GT7 time** undoes both, see
   [Qualifying without a sender](#dashboard)). Corrections and
@@ -799,13 +953,13 @@ It never carries connection ids, corrections or who made them.
   until the next [new event](#new-event-or-continued-event).
 - **Style** it like the HUD: pick **Driver dashboard** in the overlay builder's scene
   selector ([HUD Overlays](HUD-Overlays#driver-dashboard-layout)).
-- **Commentator Cockpit**: the **Timing** area, its default, shows the same delayed data
-  with every column at once, logos included; in qualifying best lap, gap, interval and last lap,
-  per class with classes. The desks show the same columns live, without the delay.
+- **Commentator Cockpit**: the **Timing** area, its default, shows the race live, like the
+  desks, since the commentators spectate the lobby live; every column at once, logos
+  included; in qualifying best lap, gap, interval and last lap, per class with classes.
 - **Track map on the desks**: the Race Control desk shows the overlay's track map as the
   first card of the right column, above the crew chat, from its race table's live data
   without the delay. In the cockpit, **Map** in the crew chat's header lays it over the
-  crew chat, from the same delayed data as its timing; it starts hidden. Both show the
+  crew chat, from the same live data as its timing; it starts hidden. Both show the
   qualifying's cars with a live sender too, as the overlay does, and stay hidden until the layout's racing line
   is there.
 
@@ -824,9 +978,13 @@ driver and team, gaps, last lap, pit stops, the fastest lap, the remaining time,
 fuel. The display switches hide those two on the broadcast only. In qualifying it shows best lap, gap to P1,
 interval and last lap, grouped by class with the class filter as in the race; the best
 lap column always shows and P1 reads `Pole`. Neither the page nor its activity list
-shows a fastest lap in qualifying. A [timing host](#hosted-live-timing-optional) deployed before
+shows a fastest lap in qualifying. While the director shows the
+[qualifying result](Director#live-timing-on-air), a **Result** selector above the table
+offers the same pages as the on-air table, with the public delay. It starts at the final
+`Qualifying result`, and each page lists team, time and gap. A timing host deployed
+before this needs a redeploy to show them. A [timing host](#hosted-live-timing-optional) deployed before
 these columns existed shows them only after a redeploy. It has the
-same delay as the broadcast dashboard. Readers can switch columns on and off, and an
+public delay (30 s by default, see **Delay** above). Readers can switch columns on and off, and an
 activity list notes new fastest laps, red flags and the chequered flag.
 
 The remaining time of the [race timer](Race-Timer) shows as a clock at the right of the
@@ -1314,7 +1472,7 @@ race of the event is in it, complete:
 
 - the standings at any moment, with a slider over the whole event, as **Browse
   recording** shows them: state, red flag, positions, gaps, intervals, laps down, pit
-  stops, tyre and corrections;
+  stops, tyre, tyre sets and corrections;
 - the disconnects and red flags with their decisions, each with **Show standings**;
 - the lap times per car and driver with the tyre and the pit stops. A lap GT7 kept out of
   its best lap while it was faster is marked invalid, and the best lap is the fastest one
