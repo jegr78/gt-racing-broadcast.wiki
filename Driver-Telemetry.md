@@ -48,6 +48,10 @@ The code works for the whole event once approved, also after a relay restart. Wh
 producer renews the invite link, open the new link and register again. Every approval
 starts over.
 
+Driving the next stint or segment too, like the Super Pole after Q1? The running sender
+signs you up for it without the invite page: see
+**Next stint or segment** in its [Settings](#settings). Every segment needs its own approval.
+
 
 ## Qualifying segments
 
@@ -284,7 +288,12 @@ settings but cannot change them.
   for the network at once. If another app uses the port, the settings say so and the Log
   names it.
 - **Event.** Set the sender up before race day in practice mode. On race day, copy the
-  command the invite page shows, paste it into the box and press **Join**. The sender
+  command the invite page shows, paste it into the box and press **Join**. When the sender
+  runs on the device with the invite page, **Open in my running sender** under the command
+  opens the dashboard with the command already in the box and names the event it joins:
+  press **Join** only if the link came from your invite page. The link never joins by itself, and a run started with `--url` and `--code` takes no
+  other command. It reaches only a dashboard on the default port 33780, and the iPhone's
+  terminal dashboard has no page to open. The sender
   then sends to the event without a restart, and the status bar shows Race Control, the
   PlayStation and the upload as after a start with that command. Settings then names the
   event's address and your entry. **Leave event** returns to practice. The sender keeps
@@ -298,6 +307,20 @@ settings but cannot change them.
   used by the running sender, and Settings says so. Starting the sender with the invite
   page's command works as before. Such a run offers no Event box and leaves the joined
   event saved for the next practice start.
+- **Next stint or segment.** While the sender sends to
+  an event with your code, from a pasted command or one started from the invite page,
+  this box names the stint or segment you are registered for and offers the event's
+  others for your entry, like the Super Pole once Race Control confirmed your team
+  advances. Pick one and press **Sign up**. Your entry and name stay the same; to change
+  them, register again on the invite page. Race Control approves the sign-up like a
+  registration on the invite page. The box says `Signed up for SP: waiting for Race
+  Control`, then `Race Control approved SP. Press Switch now once Q1 A is over.` The
+  sender keeps sending for the current one until you press **Switch now**, so nothing of
+  it is lost; switch before your next session starts. A rejected sign-up says so and the
+  current registration goes on. Signing up again drops the earlier sign-up that still
+  waits, and so does leaving or joining another event. A joined event saves the new
+  code, so the next start uses it. The box shows only in the browser on the device that runs the
+  sender, and only for an event with stints or segments.
 - **Send to another app.** For SimHub, GT Race Engineer or a similar app: type the
   address that app receives on, like `127.0.0.1:20777`, press **Add** and enter the same
   port in that app. **Remove** stops one. See [Which setup](#which-setup) for each app.
@@ -309,6 +332,8 @@ settings but cannot change them.
 ![Settings: Send to another app with one app address](images/sender-settings-forward.png)
 
 ![Settings: Event in practice mode, with a pasted command before Join](images/sender-settings-event.png)
+
+![Settings: Next stint or segment, the Super Pole approved with Switch now](images/sender-settings-signup.png)
 
 ### Log
 
@@ -1498,6 +1523,11 @@ race of the event is in it, complete:
 - the standings at any moment, with a slider over the whole event, as **Browse
   recording** shows them: state, red flag, positions, gaps, intervals, laps down, pit
   stops, tyre, tyre sets and corrections;
+- the **Moments**: each race start, every pit stop with its count and tyre, each DC that
+  Race Control did not dismiss or withdraw, each red flag and each final lap, in time
+  order, with a filter by kind and **Show** to put the standings at that moment. The same
+  moments sit as marks under the slider, green for a start and a final lap, red for a DC
+  and a red flag, grey for a pit stop;
 - the disconnects and red flags with their decisions, each with **Show standings**;
 - the lap times per car and driver with the tyre and the pit stops. A lap GT7 kept out of
   its best lap while it was faster is marked invalid, and the best lap is the fastest one
