@@ -194,20 +194,21 @@ relay's certificate.
   The program is not signed: SmartScreen shows
   "Windows protected your PC", choose **More info → Run anyway**. When Windows asks
   whether to allow the program on networks, allow **private networks**.
-- **macOS.** The macOS program: the page's command runs `chmod +x racecast-sender-macos`
-  and then the program. With Python 3 from python.org, pick **Linux PC** for the script
-  and its `python3 racecast-sender.py ...` command instead. The program is not signed: macOS refuses the
+- **macOS.** The macOS program runs on Apple silicon (M1 and later) only: the page's
+  command runs `chmod +x racecast-sender-macos` and then the program. An Intel Mac, or
+  any Mac with Python 3 from python.org, picks **Linux PC** for the script and its
+  `python3 racecast-sender.py ...` command instead. The program is not signed: macOS refuses the
   first start, then open **System Settings → Privacy & Security** and choose **Open
   Anyway**. With the macOS firewall on, allow incoming connections when it asks. With
   it off, nothing asks.
 - **Linux.** Run the Python command. Only an active firewall needs a rule, with ufw:
   `sudo ufw allow 33740/udp`.
-- **Android (Termux).** Install Termux, run `pkg install python`, download the script
-  with `curl -o racecast-sender.py "<script link from the invite page>"` (the quotes
-  matter), then run the Python command. Run `termux-wake-lock` first so Android does not
+- **Android (Termux).** Install Termux and run the setup command the invite page shows
+  once, `pkg install -y python curl && curl -fLo racecast-sender.py "<script link>"`
+  (the quotes matter), then the Python command. Run `termux-wake-lock` first so Android does not
   pause Termux. After the race `termux-wake-unlock` in Termux releases it.
-- **iPhone (a-Shell).** Download the script with
-  `curl -o racecast-sender.py "<script link>"` and run the Python command. a-Shell needs
+- **iPhone (a-Shell).** Run the setup command the invite page shows once,
+  `curl -fLo racecast-sender.py "<script link>"`, then the Python command. a-Shell needs
   Local Network access (iOS asks at the first start, Settings, a-Shell otherwise): the
   sender then finds the PlayStation address by address, since iOS refuses its broadcast.
   An iPad was not tested. iOS runs a-Shell only in the
@@ -217,14 +218,18 @@ relay's certificate.
 
 ## Your own dashboard
 
+When the broadcast runs a newer sender than yours, the sender says so once: "A newer
+racecast-sender is out: download it again from the invite page". It keeps sending
+meanwhile.
+
 > Step by step with screenshots: the [Telemetry Sender deck ↗](https://jegr78.github.io/gt-racing-broadcast/telemetry-sender.html).
 
 The sender also shows your own telemetry as a dashboard. At start it opens the page in
 the browser by itself. No browser came up? Type the address from its first line,
 `http://127.0.0.1:33780/`, into a browser on the device the sender runs on.
-On an iPhone or iPad the sender opens no browser, because Safari in front would pause
-a-Shell: see [Only an iPhone](#only-an-iphone). On Linux without a desktop it opens none
-either.
+On an iPhone or iPad the sender opens the page in a-Shell's own browser, because Safari
+in front would pause a-Shell: see [Only an iPhone](#only-an-iphone). On Linux without a
+desktop it opens none.
 
 ![The sender dashboard, Full view](images/sender-dashboard.png)
 
@@ -292,8 +297,9 @@ settings but cannot change them.
   runs on the device with the invite page, **Open in my running sender** under the command
   opens the dashboard with the command already in the box and names the event it joins:
   press **Join** only if the link came from your invite page. The link never joins by itself, and a run started with `--url` and `--code` takes no
-  other command. It reaches only a dashboard on the default port 33780, and the iPhone's
-  terminal dashboard has no page to open. The sender
+  other command. It reaches only a dashboard on the default port 33780. On an iPhone it is
+  missing, because Safari in front would pause a-Shell: paste the command in the
+  dashboard inside a-Shell instead. The sender
   then sends to the event without a restart, and the status bar shows Race Control, the
   PlayStation and the upload as after a start with that command. Settings then names the
   event's address and your entry. **Leave event** returns to practice. The sender keeps
@@ -347,11 +353,16 @@ to the producer.
 ### Only an iPhone
 
 iOS pauses a-Shell as soon as Safari comes to the front, and the upload stops with it.
-So the iPhone command from the invite page ends in `--tui`. The sender then shows gear, speed, delta, fuel,
-tyres, lap times and position full screen in a-Shell itself and keeps uploading. Keep
-a-Shell in front and the phone charging, as the invite page says.
-`--tui` works in every terminal that takes VT sequences. Elsewhere the sender prints its
-plain lines.
+So on an iPhone the sender opens its dashboard in a-Shell's own browser
+(`internalbrowser`): the same page as on every other device, while a-Shell stays in
+front and keeps uploading. Keep a-Shell in front and the phone charging, as the invite
+page says. The browser button in a-Shell's toolbar shows the dashboard again, a swipe
+from the left edge goes back to the terminal, where **ctrl** then `c` stops the sender.
+
+If a-Shell's browser does not open, the sender says so once. Start it with `--tui`
+instead: it then opens no browser and shows gear, speed, delta, fuel, tyres, lap times
+and position full screen in the terminal. `--tui` works in every terminal that takes VT
+sequences. Elsewhere the sender prints its plain lines.
 
 ![The full-screen terminal dashboard](images/sender-tui.png)
 
@@ -972,7 +983,7 @@ It never carries connection ids, corrections or who made them.
   the cockpit shows the counts as rings in the compound colours. The start set counts under the compound set for
   the start, each driver change in a new lobby counts one set of the compound set there,
   and a red flag restart counts one set for every car when Race Control leaves
-  **Restart tyres: new set** next to the restart mode, none for **same set**; a restart
+  **New tyres** next to the restart mode, none for **Same tyres**; a restart
   straight into the next stint counts no extra set for the lobby change. A confirmed DC
   uses up the set on the car: its rejoin counts a new set like a driver change, under
   the compound set while the team was out, and a red flag in that stint follows the
@@ -1191,7 +1202,8 @@ then say "quota nearly used: viewers stay on Funnel". Only the next UTC day lift
     runs in a new GT7 session. Pit stops and the fastest lap of the
     aborted restart stay; Race Control corrects them by hand with the corrections.
   - The first answer applies, a later one is refused. A press before any box exit asks
-    nothing.
+    nothing. An unanswered question goes when the next stint lobby begins or the race
+    finishes, whichever comes first.
 - **End race under the red flag.** Race Control may decide that the race does not go
   on, for example after a crash late in the last stint. Under the red flag, until a car
   of the restart left its box, both desks offer **End race: frozen result** next to
@@ -1278,7 +1290,9 @@ then say "quota nearly used: viewers stay on Funnel". Only the next UTC day lift
   leader's distance where its car of the old lobby stopped, however early the stint
   switch was pressed, so its later departure from the box becomes its deficit. A rejoin
   car that leaves the box while the leader is still on track starts from the leader's
-  distance at that moment.
+  distance at that moment. A red flag restart uses up every open rejoin mark: the
+  team starts from the restart grid with its deficit, and its next driver change gives
+  no laps back.
 - **GO countdowns.** A window over the Race Control desk and the Director Panel counts
   down, per car, the seconds until Race Control gives its driver the GO. It is display
   only: it moves no car, distance or gap. Both desks share it, act without a step-up,
@@ -1303,7 +1317,8 @@ then say "quota nearly used: viewers stay on Funnel". Only the next UTC day lift
     change. When the team leaves its box before that car stops, the team counts from that
     car's distance at its box exit and moves onto the stop point once the car stands
     there. So a GO 30 s before that car stops keeps those 30 s, plus any shorter work in
-    the box.
+    the box. RED FLAG ends an open Manual GO without settling it: the gap the desk shows
+    at the red flag counts, and Race Control corrects it by hand.
 
     ![GO countdowns window: a leader's rejoin row reading Manual GO with no reference car, Remove and GO given, above the Rejoin time form with Set time and Manual GO](images/console-go-manual.png)
   - The class leader is the car standing in its box that no other car of its class
@@ -1561,5 +1576,6 @@ machine makes its own review file for its part of the event, so the stewards rec
 file per producer.
 
 The box detection and the lap counter in the pit lane are not yet confirmed against a
-recording of real pit stops. Apart from the saved parts above, the race lives in the
-relay's memory: a relay restart starts it over.
+recording of real pit stops. The relay keeps the race's count in the race recording once a
+second, and a relay restart on the same track layout picks it up again; a race reset
+or a new event drops it.
